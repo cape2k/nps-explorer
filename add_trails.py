@@ -3,8 +3,9 @@
 
 Usage:
     python add_trails.py
-Reads  A:/Find_a_park_merged_updated_4.html  and the GeoJSON in  A:/routes/ , writes  A:/Find_a_park_with_routes.html.
-Override with --root FOLDER, or pass the page, then files/folders, and -o OUT.
+Reads  index.html  and the GeoJSON in  routes/  (both next to this script) and writes the routes
+back into index.html. Routes already in the page are replaced, so it is safe to re-run.
+Override with --root FOLDER, or pass the page, then files/folders, and -o OUT to write a copy.
 
 The routes folder (or any list of files) holds GeoJSON downloaded from NPS, one file per trail.
 The trail is identified by the file name: the first word of the name, in any case, must be the
@@ -23,8 +24,10 @@ Standard library only.
 """
 import argparse, glob, json, math, os, re, sys
 
-ROOT = "A:/"  # default folder for input and output; change with --root
-PAGE = "Find_a_park_merged_updated_4.html"
+from inline_data import default_root, read_text, set_inline, write_text
+
+ROOT = default_root()  # folder with the page and routes/; change with --root
+PAGE = "index.html"
 
 
 def dp(points, tol):
@@ -92,21 +95,19 @@ def lines_of(geom):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("html", nargs="?", help="page to add routes to (default ROOT/%s); it must not already contain routes" % PAGE)
+    ap.add_argument("html", nargs="?", help="page to add routes to (default ROOT/%s)" % PAGE)
     ap.add_argument("inputs", nargs="*", help="GeoJSON files or folders (default ROOT/routes)")
-    ap.add_argument("-o", "--out", help="output html path (default ROOT/Find_a_park_with_routes.html)")
+    ap.add_argument("-o", "--out", help="output html path (default: update the page in place)")
     ap.add_argument("--root", default=ROOT, help="folder for default input/output (default %s)" % ROOT)
     ap.add_argument("--tolerance", type=float, default=0.0015, help="simplification in degrees (default 0.0015, about 150 m)")
     a = ap.parse_args()
 
     a.html = a.html or os.path.join(a.root, PAGE)
     a.inputs = a.inputs or [os.path.join(a.root, "routes")]
-    a.out = a.out or os.path.join(a.root, "Find_a_park_with_routes.html")
+    a.out = a.out or a.html
     if not os.path.exists(a.html):
         sys.exit("Page not found: %s (put it there or pass its path / --root)" % a.html)
-    html = open(a.html, encoding="utf-8").read()
-    if '"trails.json":' in html:
-        sys.exit("This page already contains routes. Start again from the page without them.")
+    html = read_text(a.html)
     m = re.search(r"var TRL=\{(.*?)\};", html)
     if not m or "var INLINE={" not in html:
         sys.exit("This does not look like the Find a park page.")
@@ -145,10 +146,10 @@ def main():
         {"type": "Feature", "properties": {"c": c}, "geometry": {"type": "MultiLineString", "coordinates": ls}}
         for c, ls in sorted(routes.items())]}
     blob = json.dumps(fc, separators=(",", ":"))
-    html = html.replace("var INLINE={", 'var INLINE={"trails.json":' + blob + ",", 1)
-    open(a.out, "w", encoding="utf-8").write(html)
+    html, replaced = set_inline(html, "trails.json", blob)
+    write_text(a.out, html)
 
-    print("Embedded %d trails, %d KB of route data -> %s" % (len(routes), len(blob) // 1024, a.out))
+    print("%s %d trails, %d KB of route data -> %s" % ("Replaced routes with" if replaced else "Embedded", len(routes), len(blob) // 1024, a.out))
     missing = sorted(v.upper() for v in valid - {c.lower() for c in routes})
     if missing:
         print("Still shown as a single pin (no route supplied): " + ", ".join(missing))

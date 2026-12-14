@@ -1,1 +1,74 @@
 # nps-explorer
+
+An interactive map of the National Park Service. Search and filter parks, monuments, historic sites, recreation areas and national trails; zoom from the whole country down to a single unit; and open a card with its size, visitor centers, hours, fees and current alerts.
+
+The whole app is one file, `index.html`. All of its data is embedded in the page, so there is no build step and no backend.
+
+## What it does
+
+- **Map of 452 NPS units** with a different pin shape for each designation (national parks, monuments, historic sites, recreation areas, other). Pins thin out when zoomed out, so the national parks stay visible and smaller units appear as you zoom in.
+- **Search and filters** by name, designation and state, plus sorting by name, largest or smallest acreage, or nearest to you ("Near me" asks for your location).
+- **Unit cards** with location, area, visitor centers (shown on the map), and a dated snapshot of hours, closures, entrance fees and alerts. The card warns when that snapshot is more than a week old.
+- **National trails**: the designated route is drawn for the trails that have route data (see Known limitations).
+- **Light, dark or automatic theme.**
+
+## Running it
+
+Open `index.html` in a browser, or serve the folder:
+
+```
+python3 -m http.server 8000
+```
+
+then visit http://localhost:8000. "Near me" only works over https or on localhost.
+
+The park data is embedded, but the page still loads some things from the internet, so it needs a connection:
+
+- MapLibre GL JS from cdnjs
+- Google Fonts
+- Map tiles and labels from OpenFreeMap
+- Terrain tiles from the AWS Terrain Tiles dataset
+
+## Updating the data
+
+The data lives in the `var INLINE={...}` block inside `index.html`, one entry per data file (`parks.json`, `trails.json`, `visit.json`, and so on). Two scripts update an entry in place and leave the rest of the page untouched. They use only the Python standard library, and each can be re-run to refresh its data.
+
+**Visitor information** (hours, fees, closures, alerts) needs a free key from the [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm):
+
+```
+export NPS_API_KEY=your-key        # PowerShell: $env:NPS_API_KEY="your-key"
+python3 add_visitor_info.py
+```
+
+You can also feed it saved API responses with `--parks-json` and `--alerts-json`. The snapshot is stamped with today's date, or the date you pass with `--asof`.
+
+**Trail routes** are two steps:
+
+```
+python3 fetch_trails.py    # downloads route GeoJSON into routes/
+python3 add_trails.py      # simplifies it and embeds it in index.html
+```
+
+`fetch_trails.py` only knows a few trails. For any other trail, find its route layer on the [NPS Open Data site](https://public-nps.opendata.arcgis.com) and pass it as `--url CODE=URL`. The `CODE` is the unit code, such as `OREG`.
+
+All three scripts take `--root FOLDER` if the page lives somewhere other than next to the scripts. `add_trails.py` and `add_visitor_info.py` also take `-o OUT` to write a copy instead of updating `index.html`.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `index.html` | The app, with all its data embedded |
+| `fetch_trails.py` | Downloads national trail routes from NPS ArcGIS services |
+| `add_trails.py` | Embeds trail routes in the page |
+| `add_visitor_info.py` | Embeds a snapshot of hours, fees and alerts in the page |
+| `inline_data.py` | Shared helper that replaces one entry of the embedded data block |
+
+## Known limitations
+
+- Only 5 national trails (California, Santa Fe, Trail of Tears and the two El Caminos) have a route drawn. The rest show as a single pin.
+- Some units have no listed acreage, and some have no boundary polygon or only a partial one. For those the map falls back to an approximate circle based on the listed acreage, or just a pin.
+- The page is a single large file (about 10 MB) and relies on the external services listed above.
+
+## Data
+
+Park information, visitor centers, photos, alerts and trail routes come from the National Park Service. Map tiles come from OpenFreeMap, which is built on OpenStreetMap data.

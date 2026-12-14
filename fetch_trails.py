@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Download national trail routes from NPS ArcGIS feature services into routes/CODE.geojson.
 
-    python fetch_trails.py                      # fetch every trail listed in SOURCES below into A:/routes/
+    python fetch_trails.py                      # fetch every trail listed in SOURCES below into routes/ next to this script
     python fetch_trails.py --url OREG=https://.../FeatureServer/0   # add or override one trail
 
 Then:
@@ -16,7 +16,7 @@ Standard library only.
 """
 import argparse, json, os, sys, urllib.parse, urllib.request
 
-ROOT = "A:/"  # default folder; change with --root
+ROOT = os.path.dirname(os.path.abspath(__file__))  # default folder; change with --root
 
 A = "https://services1.arcgis.com/fBc8EJBxQRMcHlei/ArcGIS/rest/services/"
 SOURCES = {

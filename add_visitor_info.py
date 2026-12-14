@@ -4,8 +4,9 @@
 Live, with your own free key from https://www.nps.gov/subjects/developer/get-started.htm :
     set NPS_API_KEY=xxxx        (PowerShell: $env:NPS_API_KEY="xxxx")
     python add_visitor_info.py
-Reads  A:/Find_a_park_merged_updated_4.html  and writes  A:/Find_a_park_with_info.html  by default.
-Override with --root FOLDER, or give the page as the first argument and -o OUT.
+Reads  index.html  (next to this script) and writes the snapshot back into it. A snapshot already
+in the page is replaced, so re-running refreshes it.
+Override with --root FOLDER, or give the page as the first argument and -o OUT to write a copy.
 
 Offline, from API responses you saved earlier (the JSON body of /parks and /alerts, paged files allowed):
     python add_visitor_info.py --parks-json parks1.json parks2.json --alerts-json alerts1.json
@@ -21,8 +22,10 @@ Standard library only.
 """
 import argparse, datetime, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
-ROOT = "A:/"  # default folder for input and output; change with --root
-PAGE = "Find_a_park_merged_updated_4.html"
+from inline_data import default_root, read_text, set_inline, write_text
+
+ROOT = default_root()  # folder with the page; change with --root
+PAGE = "index.html"
 
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
@@ -104,7 +107,7 @@ def load_files(paths):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("html", nargs="?", help="page to read (default ROOT/%s)" % PAGE)
-    ap.add_argument("-o", "--out", help="output page (default ROOT/Find_a_park_with_info.html)")
+    ap.add_argument("-o", "--out", help="output page (default: update the page in place)")
     ap.add_argument("--root", default=ROOT, help="folder for default input/output (default %s)" % ROOT)
     ap.add_argument("--parks-json", nargs="+")
     ap.add_argument("--alerts-json", nargs="+")
@@ -113,12 +116,10 @@ def main():
     a = ap.parse_args()
 
     a.html = a.html or os.path.join(a.root, PAGE)
-    a.out = a.out or os.path.join(a.root, "Find_a_park_with_info.html")
+    a.out = a.out or a.html
     if not os.path.exists(a.html):
         sys.exit("Page not found: %s (put it there or pass its path / --root)" % a.html)
-    html = open(a.html, encoding="utf-8").read()
-    if '"visit.json":' in html:
-        sys.exit("This page already contains a snapshot. Start again from the page without one.")
+    html = read_text(a.html)
     if "var INLINE={" not in html:
         sys.exit("This does not look like the Find a park page.")
     i = html.index("var INLINE=") + len("var INLINE=")
@@ -155,8 +156,8 @@ def main():
         r["a"].sort(key=lambda x: x["l"], reverse=True)
 
     blob = json.dumps({"asof": a.asof, "parks": out}, separators=(",", ":"), ensure_ascii=False)
-    html = html.replace("var INLINE={", 'var INLINE={"visit.json":' + blob + ",", 1)
-    open(a.out, "w", encoding="utf-8").write(html)
+    html, replaced = set_inline(html, "visit.json", blob)
+    write_text(a.out, html)
     print("Embedded %d of %d units (%d alerts), %d KB, snapshot dated %s -> %s" % (len(out), len(codes), n_alerts, len(blob) // 1024, a.asof, a.out))
     print("Units with no record (card says 'no information in this snapshot'): %d" % (len(codes) - len(out)))
 
