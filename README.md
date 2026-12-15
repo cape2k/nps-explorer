@@ -40,6 +40,8 @@ export NPS_API_KEY=your-key        # PowerShell: $env:NPS_API_KEY="your-key"
 python3 add_visitor_info.py
 ```
 
+A GitHub Action (`.github/workflows/refresh-visitor-info.yml`) runs this every Monday, checks the result with `check.py` and commits the refreshed snapshot. It needs a repository secret named `NPS_API_KEY` (Settings > Secrets and variables > Actions), and can also be run by hand from the Actions tab.
+
 You can also feed it saved API responses with `--parks-json` and `--alerts-json`. The snapshot is stamped with today's date, or the date you pass with `--asof`.
 
 **Trail routes** are two steps:

@@ -1,0 +1,39 @@
+name: Refresh visitor info
+
+on:
+  schedule:
+    - cron: "17 9 * * 1"   # Mondays 09:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-visitor-info
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch NPS hours, fees and alerts into index.html
+        env:
+          NPS_API_KEY: ${{ secrets.NPS_API_KEY }}
+        run: python3 add_visitor_info.py
+      - name: Check the result
+        run: python3 check.py
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- index.html; then
+            echo "No changes."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Refresh NPS visitor info snapshot ($(date -u +%F))"
+          git push
