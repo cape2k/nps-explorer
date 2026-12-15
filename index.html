@@ -90,7 +90,6 @@ input[type=search]{padding-left:36px}
 .lg-c{width:16px;height:16px;border-radius:50%;background:#5d6a42;border:2px solid var(--pinring)}
 .lg-p{width:16px;height:12px;background:#b9d9a0;border:1.5px solid #5f9140;border-radius:2px}
 .lg-v{flex:none;width:18px;height:18px;border-radius:50%;background-color:var(--gold);background-image:var(--vc-ico);background-repeat:no-repeat;background-position:center;background-size:12px;border:2px solid var(--pinring);box-shadow:0 0 0 1px var(--gold)}
-.cl{width:36px;height:36px;border-radius:50%;background:#5d6a42;color:#fff;border:3px solid var(--pinring);box-shadow:0 2px 6px rgb(0 0 0/.35);display:grid;place-items:center;font:700 .9rem var(--font-body);cursor:pointer;font-variant-numeric:tabular-nums}
 .vm{width:24px;height:24px;border-radius:50%;background-color:var(--gold);background-image:var(--vc-ico);background-repeat:no-repeat;background-position:center;background-size:16px;border:2px solid var(--pinring);box-shadow:0 0 0 1px var(--gold),0 1px 4px rgb(0 0 0/.4);cursor:pointer;padding:0}
 .maplibregl-popup-content{font:600 .9rem var(--font-body);background:var(--panel);color:var(--fg);padding:6px 10px;border-radius:4px}
 .maplibregl-popup-tip{display:none}
@@ -159,7 +158,6 @@ header{background:var(--sign);border-bottom:0;box-shadow:inset 0 0 0 4px var(--s
 .plate .des{display:flex;align-items:center;gap:8px;font:600 .95rem var(--font-body);opacity:.85;margin-bottom:8px}
 .plate h2{font:400 1.55rem/1.12 var(--font-head);color:var(--sign-ink);margin:0}
 .card h3{font:600 1.1rem var(--font-body);color:var(--brown)}
-.cl{background:var(--sign);color:var(--sign-ink);border-color:var(--sign-ink)}
 #mapwrap::after{content:"";position:absolute;inset:6px;border:1.5px solid var(--neat);pointer-events:none;z-index:1}
 .legend{left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-width:178px;border:1.5px solid var(--sign);border-radius:2px;background:var(--panel);padding:9px 11px;gap:5px;font-size:.88rem;color:var(--fg)}
 .legend b{font:600 .95rem var(--font-body);color:var(--brown);margin-bottom:2px}
@@ -320,7 +318,7 @@ var P=[],VC={},INFO={},SB={},GEO=null,NE=null,PB={},byCode={};
 var state={q:"",groups:{},st:"",sel:null,vcAll:false,sort:"name",prevSort:"name",loc:null,locBusy:false,routes:true,hid:{}};
 var $=function(i){return document.getElementById(i)};
 var reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
-var PINIDS=["pins0","pins1","pins2","pins3","pins4"];var map,popup,vcMarkers=[],clMarkers={},stMarkers=[],ready=false,LBL={};
+var PINIDS=["pins0","pins1","pins2","pins3","pins4"];var map,popup,vcMarkers=[],stMarkers=[],ready=false,LBL={};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
 function fmt(n){return n==null?"–":n.toLocaleString("en-US")}
 function acres(n){return n==null?"Acreage not listed":n===0?"Under 1 acre":fmt(n)+" acres"}
@@ -539,7 +537,7 @@ function initMap(){
     if(TG)addTrailLayers();
     map.addSource("sel",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
     map.addLayer({id:"selpin",type:"symbol",source:"sel",layout:{"icon-image":"pinsel","icon-anchor":"center","icon-allow-overlap":true}});
-    map.on("moveend",syncClusters);map.on("sourcedata",function(e){if(e.sourceId==="parks"&&e.isSourceLoaded)syncClusters()});
+    
     map.on("moveend",refreshList);map.on("moveend",updateCities);map.on("click","ppoly",function(e){if(map.queryRenderedFeatures(e.point,{layers:PINIDS}).length)return;if(map.getLayer("trl_hit")&&map.queryRenderedFeatures(e.point,{layers:["trl_hit"]}).length)return;select(e.features[0].properties.c,true)});
     PINIDS.forEach(function(id){map.on("mousemove",id,function(e){
       map.getCanvas().style.cursor="pointer";var f=e.features[0],p=byCode[f.properties.c];
@@ -568,21 +566,6 @@ function centroid(f){
   var g=f.geometry,rings=g.type==="Polygon"?[g.coordinates[0]]:g.coordinates.map(function(p){return p[0]});
   var best=null,ba=-1;rings.forEach(function(r){var a=0,cx=0,cy=0;for(var i=0,j=r.length-1;i<r.length;j=i++){var k=r[j][0]*r[i][1]-r[i][0]*r[j][1];a+=k;cx+=(r[j][0]+r[i][0])*k;cy+=(r[j][1]+r[i][1])*k}
     a/=2;if(Math.abs(a)>ba&&a){ba=Math.abs(a);best=[cx/(6*a),cy/(6*a)]}});return best}
-function syncClusters(){
-  if(!map.getSource("parks")||!map.isSourceLoaded("parks"))return;
-  var seen={};
-  map.querySourceFeatures("parks",{filter:["has","point_count"]}).forEach(function(f){
-    var id=f.properties.cluster_id;if(seen[id])return;seen[id]=1;
-    var n=f.properties.point_count;
-    if(!clMarkers[id]){
-      var el=document.createElement("button");el.className="cl";el.textContent=n;el.setAttribute("aria-label",n+" units, zoom in");
-      var sz=Math.min(54,30+Math.sqrt(n)*4);el.style.width=el.style.height=sz+"px";
-      el.addEventListener("click",function(){map.getSource("parks").getClusterExpansionZoom(id).then(function(z){map.easeTo({center:f.geometry.coordinates,zoom:Math.min(z,10),duration:reduce?0:500})})});
-      clMarkers[id]=new maplibregl.Marker({element:el}).setLngLat(f.geometry.coordinates).addTo(map);
-    }
-  });
-  for(var k in clMarkers){if(!seen[k]){clMarkers[k].remove();delete clMarkers[k]}}
-}
 function vcFeatures(){
   var out=[];for(var c in VC){vcFor(c).forEach(function(v){out.push({type:"Feature",properties:{n:v[0],c:c},geometry:{type:"Point",coordinates:[v[1],v[2]]}})})}
   return{type:"FeatureCollection",features:out};
@@ -845,7 +828,6 @@ function clearFilters(){
 function applyFilters(fit){
   if(!ready){refreshList();return}
   map.getSource("parks").setData({type:"FeatureCollection",features:feats()});
-  for(var k in clMarkers){clMarkers[k].remove();delete clMarkers[k]}
   if(fit){
     if(state.st&&SB[state.st]){map.fitBounds(SB[state.st],{padding:pad(40),duration:reduce?0:700,maxZoom:9})}
     else map.fitBounds([[-126,23.5],[-65.5,50]],{padding:pad(20),duration:reduce?0:700});
