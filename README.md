@@ -53,6 +53,14 @@ python3 add_trails.py      # simplifies it and embeds it in index.html
 
 All three scripts take `--root FOLDER` if the page lives somewhere other than next to the scripts. `add_trails.py` and `add_visitor_info.py` also take `-o OUT` to write a copy instead of updating `index.html`.
 
+## Checking the data
+
+```
+python3 check.py
+```
+
+Parses the embedded data, checks that unit codes agree across parks, trail routes, boundaries and visitor info, and (if Node is installed) checks the page's JavaScript for syntax errors. Run it after updating data.
+
 ## Files
 
 | File | What it is |
@@ -61,6 +69,7 @@ All three scripts take `--root FOLDER` if the page lives somewhere other than ne
 | `fetch_trails.py` | Downloads national trail routes from NPS ArcGIS services |
 | `add_trails.py` | Embeds trail routes in the page |
 | `add_visitor_info.py` | Embeds a snapshot of hours, fees and alerts in the page |
+| `check.py` | Sanity-checks the embedded data and page script |
 | `inline_data.py` | Shared helper that replaces one entry of the embedded data block |
 
 ## Known limitations
