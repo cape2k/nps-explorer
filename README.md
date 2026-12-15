@@ -55,6 +55,14 @@ python3 add_trails.py      # simplifies it and embeds it in index.html
 
 All three scripts take `--root FOLDER` if the page lives somewhere other than next to the scripts. `add_trails.py` and `add_visitor_info.py` also take `-o OUT` to write a copy instead of updating `index.html`.
 
+**Park boundaries** come from the NPS Land Resources Division boundary layer (`nps_boundary`, FeatureServer layer 2). Save it as GeoJSON with `UNIT_CODE` and `UNIT_NAME` (a simplified download URL is in the docstring of `add_boundaries.py`), put it next to the page as `nps-boundary.json`, and run:
+
+```
+python3 add_boundaries.py             # add --dry-run to only see the report
+```
+
+Units split across several features are merged, and the report lists any shape whose area is far from the unit's listed acreage.
+
 ## Checking the data
 
 ```
@@ -70,6 +78,7 @@ Parses the embedded data, checks that unit codes agree across parks, trail route
 | `index.html` | The app, with all its data embedded |
 | `fetch_trails.py` | Downloads national trail routes from NPS ArcGIS services |
 | `add_trails.py` | Embeds trail routes in the page |
+| `add_boundaries.py` | Embeds park boundary polygons in the page (source: `nps-boundary.json`) |
 | `add_visitor_info.py` | Embeds a snapshot of hours, fees and alerts in the page |
 | `check.py` | Sanity-checks the embedded data and page script |
 | `inline_data.py` | Shared helper that replaces one entry of the embedded data block |
