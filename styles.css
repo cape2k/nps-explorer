@@ -310,3 +310,6 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
   .vctog{display:inline-flex;align-items:center;gap:8px;position:absolute;z-index:2;top:16px;left:max(16px,env(safe-area-inset-left,0px));min-height:44px;padding:0 14px 0 10px;font:600 .9rem var(--font-body);color:var(--fg);background:var(--panel);border:1.5px solid var(--sign);border-radius:999px;box-shadow:0 1px 4px rgb(0 0 0/.25);cursor:pointer}
   .vctog[aria-pressed=true]{background:var(--sign);color:var(--sign-ink)}
 }
+/* while a park card is open, the filters make way for it: search stays on desktop, nothing on phones */
+aside.viewing .tools>:not(.sbox){display:none}
+@media (max-width:760px){aside.viewing .tools{display:none}}

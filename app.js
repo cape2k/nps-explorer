@@ -618,7 +618,7 @@ function focusItem(c){
 }
 function closeSel(){var c=state.sel;if(!c)return;clearSel(true,true);focusItem(c)}
 function clearSel(push,restore){
-  state.sel=null;trailSel(null);$("card").hidden=true;$("listView").style.display="flex";
+  state.sel=null;trailSel(null);$("card").hidden=true;$("listView").style.display="flex";$("sheet").classList.remove("viewing");
   map.getSource("sel").setData({type:"FeatureCollection",features:[]});
   map.getSource("extent").setData({type:"FeatureCollection",features:[]});
   vcMarkers.forEach(function(m){m.remove()});vcMarkers=[];
@@ -676,7 +676,7 @@ function select(code,fly,fromUrl){
     (vcs.length?sec("Visitor centers ("+vcs.length+")",'<ul class="vcl">'+vcs.map(function(v,i){return'<li><button data-v="'+i+'"><i></i><span>'+vcLabel(v)+(v[3]?'<br><span class="meta">'+esc(v[3])+(v[5]?" · Passport stamp":"")+"</span>":(v[5]?'<br><span class="meta">Passport stamp</span>':""))+"</span></button>"+vcDetail(v)+"</li>"}).join("")+"</ul>"):'<p class="note">No visitor center locations are listed for this unit.</p>')+
    (TB[code]?'<p class="note">The coloured line is this trail\'s designated route from NPS data, simplified for the web, so it is approximate. The trail crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p><button type="button" class="chip" id="trToggle" aria-pressed="true">Show route on map</button>':TRL[code.toLowerCase()]?'<p class="note">This pin marks one representative point on a long trail, not its start or end. The route crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p>':poly?'<p class="note">The green outline is the NPS boundary, simplified for the web. It is not a legal survey.</p>':ac?'<p class="note">The dashed green circle shows this unit\'s area to scale. It is not the legal boundary.</p>':'')+vi.secs;
   if(mob()&&$("sheet").dataset.sheet==="min")sheet("mid");
-  c.hidden=false;$("listView").style.display="none";c.scrollTop=0;
+  c.hidden=false;$("listView").style.display="none";$("sheet").classList.add("viewing");c.scrollTop=0;
   $("back").onclick=closeSel;
   var tt=$("trToggle");if(tt)tt.onclick=function(){var on=!!state.hid[code];if(on)delete state.hid[code];else state.hid[code]=1;this.setAttribute("aria-pressed",on);syncTrails()};
   c.querySelectorAll("[data-v]").forEach(function(b){b.onclick=function(){var v=vcs[+b.dataset.v];map.flyTo({center:[v[1],v[2]],zoom:13,duration:reduce?0:700})}});
