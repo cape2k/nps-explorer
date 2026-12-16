@@ -95,3 +95,13 @@ Parses the embedded data, checks that unit codes agree across parks, trail route
 ## Data
 
 Park information, visitor centers, photos, alerts and trail routes come from the National Park Service. Map tiles come from OpenFreeMap, which is built on OpenStreetMap data.
+
+## Browser tests
+
+```
+pip install -r requirements-test.txt
+playwright install chromium
+pytest tests
+```
+
+The tests cover search, filters and shared links, the park card, the trail toggle and the phone layout. They run in CI on every push and pull request.

@@ -670,7 +670,7 @@ function select(code,fly,fromUrl){
   c.innerHTML='<button class="back" id="back">&larr; Back to list</button>'+
    '<div class="plate"><div class="des">'+shapeSvg(p[5],16)+"<span>"+esc(TRL[code.toLowerCase()]?(NST[code.toLowerCase()]?"National Scenic Trail":NGT[code.toLowerCase()]?"National Geologic Trail":"National Historic Trail"):(desig(p)||GN[p[5]]))+"</span></div><h2>"+esc(p[1])+"</h2></div>"+
     '<section class="vi" aria-label="Visit summary">'+vi.sum+'</section>'+'<dl class="kv"><dt>Location</dt><dd>'+esc(stl(p))+'</dd>'+(p[4]==null&&TRL[code.toLowerCase()]?'':'<dt>Area</dt><dd>'+acres(p[4])+'</dd>')+(TB[code]?'<dt>Route length</dt><dd>about '+fmt(Math.round(TLEN[code]/10)*10)+' miles</dd>':'')+'<dt>Code</dt><dd>'+p[0]+'</dd></dl>'+
-    (TB[code]?'<button type="button" class="chip trt" id="trToggle" aria-pressed="true"'+(state.routes?'':' hidden')+'>Show this route on the map</button>':'')+'<a class="btn" href="https://www.nps.gov/'+p[0].toLowerCase()+'/index.htm" target="_blank" rel="noopener">Plan your visit</a>'+
+    '<a class="btn" href="https://www.nps.gov/'+p[0].toLowerCase()+'/index.htm" target="_blank" rel="noopener">Plan your visit</a>'+
    (INFO[code]&&INFO[code][1]?'<figure class="hero"><img src="'+esc(INFO[code][1])+'" alt="'+esc(INFO[code][2])+'" loading="lazy" onerror="this.parentNode.hidden=true">'+(INFO[code][3]?'<figcaption>'+esc(INFO[code][3])+'</figcaption>':'')+'</figure>':'')+
    (INFO[code]&&INFO[code][0]?'<p class="desc">'+esc(INFO[code][0])+'</p>':'')+
     (vcs.length?sec("Visitor centers ("+vcs.length+")",'<ul class="vcl">'+vcs.map(function(v,i){return'<li><button data-v="'+i+'"><i></i><span>'+vcLabel(v)+(v[3]?'<br><span class="meta">'+esc(v[3])+(v[5]?" · Passport stamp":"")+"</span>":(v[5]?'<br><span class="meta">Passport stamp</span>':""))+"</span></button>"+vcDetail(v)+"</li>"}).join("")+"</ul>"):'<p class="note">No visitor center locations are listed for this unit.</p>')+
@@ -771,7 +771,7 @@ function ui(){
   $("list").onclick=function(e){if(e.target.closest("button[data-clear]")){clearFilters();return}var b=e.target.closest("button[data-c]");if(b&&ready)select(b.dataset.c,true)};
   $("clearFilters").onclick=clearFilters;
   $("sort").onchange=function(){setSort(this.value)};
-  $("trRoutes").onchange=function(){state.routes=this.checked;var t=$("trToggle");if(t)t.hidden=!this.checked;syncTrails()};
+  $("trRoutes").onchange=function(){state.routes=this.checked;syncTrails()};
   $("nearMe").onclick=function(){if(state.loc)locOff();else if(!state.locBusy)locate()};
   $("locMsg").onclick=function(e){var b=e.target.closest("button[data-loc]");if(!b)return;if(b.dataset.loc==="retry")locate();else if(b.dataset.loc==="state"){setMsg("");$("st").focus()}};
   $("vcAll").addEventListener("change",function(){setTimeout(syncClear,0)});

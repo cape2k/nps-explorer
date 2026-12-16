@@ -304,7 +304,6 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
 .sec>summary{cursor:pointer;padding:11px 0;font-weight:600;font-size:1.05rem;color:var(--brown)}
 .sec[open]{padding-bottom:12px}
 .sec>summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.trt{justify-self:start;min-height:42px}
 /* phones: the legend and sidebar checkbox are hidden, so this button is both the key and the toggle */
 .vctog{display:none}
 @media (max-width:760px){
