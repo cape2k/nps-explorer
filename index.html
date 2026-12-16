@@ -573,8 +573,9 @@ function initMap(){
     map.on("mouseleave",id,function(){map.getCanvas().style.cursor="";popup.remove()});
     map.on("click",id,function(e){select(e.features[0].properties.c,true)});});
     
-    stateLabels();ready=true;refreshList();updateCities();showMe(true);var hideLoading=function(){var l=$("loading");if(l.classList.contains("done")||l.classList.contains("err"))return;l.classList.add("done");setTimeout(function(){l.hidden=true},400)};map.once("idle",hideLoading);setTimeout(hideLoading,5000);
-    var h=location.hash.slice(1).toLowerCase();if(h&&byCode[h.toUpperCase()])select(h.toUpperCase(),true,true);
+    stateLabels();ready=true;restoreView();refreshList();updateCities();showMe(true);var hideLoading=function(){var l=$("loading");if(l.classList.contains("done")||l.classList.contains("err"))return;l.classList.add("done");setTimeout(function(){l.hidden=true},400)};map.once("idle",hideLoading);setTimeout(hideLoading,5000);
+    var h=location.hash.slice(1).toLowerCase();if(h&&byCode[h.toUpperCase()])select(h.toUpperCase(),!urlView.map,true);
+    urlReady=true;writeUrl();
   });
   popup=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:[0,-16],maxWidth:"260px"});
 }
@@ -607,6 +608,7 @@ function inView(){
 function dotSvg(g){return shapeSvg(g,16).replace('class="shp"','class="dot"')}
 function refreshList(){
   if(!P.length)return;
+  writeUrl();
   $("cntNote").textContent=(ready?"in this map view":"loading map…")+(SORTNOTE[state.sort]||"");
   var v=inView().sort(sorter());
   $("cnt").textContent=fmt(v.length)+(v.length===1?" unit":" units");
@@ -616,7 +618,36 @@ function refreshList(){
     return'<li><button data-c="'+p[0]+'">'+dotSvg(p[5])+'<span><span class="nm">'+esc(p[1])+'</span><br><span class="meta"><b class="k">'+esc(kind(p))+'</b><br>'+esc(stl(p))+(p[4]!=null?" · "+acres(p[4]):"")+(state.loc&&DIST[p[0]]!=null?' · <span class="dist">'+fmtMi(DIST[p[0]])+' away</span>':"")+'</span></span></button></li>'}).join("")+
     (v.length>80?'<li class="empty">Zoom in to see the other '+(v.length-80)+" units.</li>":"");
 }
-/* ---------- sorting and Near me ---------- */
+/* ---------- shareable URL ---------- */
+/* Filters, sort and map view live in the query string; the open park stays in the #hash. A visitor's location is never written. */
+var TYPES=["parks","monuments","historic","recreation","other"],urlReady=false,urlView=null;
+function writeUrl(){
+  if(!urlReady)return;
+  var q=[],t=TYPES.filter(function(n,i){return state.groups[i]}),c=map.getCenter();
+  if(t.length)q.push("type="+t.join(","));
+  if(state.st)q.push("state="+encodeURIComponent(state.st).replace(/%20/g,"+"));
+  if(state.trails)q.push("trails=1");
+  if(state.vcAll)q.push("vc=1");
+  if(state.sort==="acres-desc"||state.sort==="acres-asc")q.push("sort="+state.sort);
+  q.push("map="+map.getZoom().toFixed(2)+"/"+c.lat.toFixed(4)+"/"+c.lng.toFixed(4));
+  try{history.replaceState(history.state,"",location.pathname+"?"+q.join("&")+location.hash)}catch(e){}
+}
+function readUrl(){
+  var q=new URLSearchParams(location.search);
+  (q.get("type")||"").split(",").forEach(function(n){var i=TYPES.indexOf(n);if(i<0)return;state.groups[i]=true;$("chips").querySelector('[data-g="'+i+'"]').setAttribute("aria-pressed","true")});
+  var st=q.get("state");if(st&&[].some.call($("st").options,function(o){return o.value===st})){state.st=st;$("st").value=st}
+  if(q.get("trails")==="1"){state.trails=true;$("trailChip").setAttribute("aria-pressed","true")}
+  var s=q.get("sort");if(s==="acres-desc"||s==="acres-asc"){state.sort=s;$("sort").value=s}
+  var m=(q.get("map")||"").split("/").map(parseFloat);
+  urlView={vc:q.get("vc")==="1",map:m.length===3&&m.every(isFinite)&&Math.abs(m[1])<=90?{zoom:m[0],center:[m[2],m[1]]}:null};
+}
+/* runs once the map is ready: visitor centers first, then the shared view so nothing moves it afterwards */
+function restoreView(){
+  if(urlView.vc){$("vcAll").checked=true;$("vcAll").dispatchEvent(new Event("change"));map.stop()}
+  if(urlView.map)map.jumpTo(urlView.map);
+  else if(state.st&&SB[state.st])map.fitBounds(SB[state.st],{padding:pad(40),duration:0,maxZoom:9});
+}
+
 var DIST={},meMarker=null,SORTNOTE={"acres-desc":" · largest first","acres-asc":" · smallest first","distance":" · nearest first"};
 /* great-circle (haversine) distance in miles */
 function miles(lat1,lng1,lat2,lng2){
@@ -911,6 +942,7 @@ function syncFromUrl(){
   var h=location.hash.slice(1).toUpperCase();
   if(byCode[h]){if(state.sel!==h)select(h,true,true)}
   else if(state.sel)clearSel(false,true);
+  writeUrl();
 }
 function focusItem(c){
   var b=$("list").querySelector('button[data-c="'+c+'"]')||$("st");
@@ -1053,10 +1085,12 @@ function ui(){
       map.setLayoutProperty("vcall","visibility","visible");
       map.fitBounds([[-126,23.5],[-65.5,50]],{padding:pad(20),duration:reduce?0:700});
     }else if(map.getLayer("vcall"))map.setLayoutProperty("vcall","visibility","none");
+    writeUrl();
   };
   window.addEventListener("popstate",syncFromUrl);window.addEventListener("hashchange",syncFromUrl);
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!e.defaultPrevented&&!e.isComposing&&state.sel&&ready)closeSel()});
   matchMedia("(prefers-color-scheme:dark)").addEventListener("change",function(){setTimeout(applyTheme,0)});
+  readUrl();
   new MutationObserver(function(){setTimeout(applyTheme,0)}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 }
 var json=function(r){if(!r.ok)throw new Error(r.status);return r.json()};
