@@ -80,7 +80,7 @@ input[type=search]{padding-left:36px}
 .vcl{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .vcl button{all:unset;cursor:pointer;display:flex;gap:8px;align-items:flex-start;line-height:1.25}
 .vcl button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.vcl i{flex:none;width:20px;height:20px;border-radius:50%;background-color:var(--gold);background-image:var(--vc-ico);background-repeat:no-repeat;background-position:center;background-size:13px;border:2px solid var(--pinring);box-shadow:0 0 0 1px var(--gold);margin-top:1px}
+.vcl i{flex:none;width:20px;height:20px;border-radius:50%;background-color:var(--vc);background-image:var(--vc-ico);background-repeat:no-repeat;background-position:center;background-size:13px;border:2px solid var(--pinring);box-shadow:0 0 0 1.5px var(--vc);margin-top:1px}
 .note{font-size:.85rem;color:var(--muted);margin:0}
 .hero{margin:0}.hero img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:3px;background:var(--chip)}.hero figcaption{font-size:.75rem;color:var(--muted);margin-top:4px}.desc{margin:0;font-size:.95rem;line-height:1.45}
 #mapwrap{position:relative;min-width:0;min-height:0}
@@ -89,8 +89,8 @@ input[type=search]{padding-left:36px}
 .legend div{display:flex;align-items:center;gap:8px}
 .lg-c{width:16px;height:16px;border-radius:50%;background:#5d6a42;border:2px solid var(--pinring)}
 .lg-p{width:16px;height:12px;background:#b9d9a0;border:1.5px solid #5f9140;border-radius:2px}
-.lg-v{flex:none;width:18px;height:18px;border-radius:50%;background-color:var(--gold);background-image:var(--vc-ico);background-repeat:no-repeat;background-position:center;background-size:12px;border:2px solid var(--pinring);box-shadow:0 0 0 1px var(--gold)}
-.vm{width:24px;height:24px;border-radius:50%;background-color:var(--gold);background-image:var(--vc-ico);background-repeat:no-repeat;background-position:center;background-size:16px;border:2px solid var(--pinring);box-shadow:0 0 0 1px var(--gold),0 1px 4px rgb(0 0 0/.4);cursor:pointer;padding:0}
+.lg-v{flex:none;width:18px;height:18px;border-radius:50%;background-color:var(--vc);background-image:var(--vc-ico);background-repeat:no-repeat;background-position:center;background-size:12px;border:2px solid var(--pinring);box-shadow:0 0 0 1.5px var(--vc)}
+.vm{width:24px;height:24px;border-radius:50%;background-color:var(--vc);background-image:var(--vc-ico);background-repeat:no-repeat;background-position:center;background-size:16px;border:2px solid var(--pinring);box-shadow:0 0 0 1.5px var(--vc),0 1px 4px rgb(0 0 0/.4);cursor:pointer;padding:0}
 .maplibregl-popup-content{font:600 .9rem var(--font-body);background:var(--panel);color:var(--fg);padding:6px 10px;border-radius:4px}
 .maplibregl-popup-tip{display:none}
 .maplibregl-ctrl-group{background:var(--panel)}
@@ -254,6 +254,16 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
 .vi .amt{font-weight:700;white-space:nowrap}
 .vi .sub{font-size:.85rem;color:var(--muted)}
 .vi .more{font-size:.88rem;margin-top:10px}
+/* visitor-center markers: own colour (white glyph on orange; dark glyph on amber in dark mode) */
+:root{--vc:#c8560a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--vc:#e8b13a}}
+:root[data-theme="dark"]{--vc:#e8b13a}
+/* phones: the legend and sidebar checkbox are hidden, so this button is both the key and the toggle */
+.vctog{display:none}
+@media (max-width:760px){
+  .vctog{display:inline-flex;align-items:center;gap:8px;position:absolute;z-index:2;top:16px;left:max(16px,env(safe-area-inset-left,0px));min-height:44px;padding:0 14px 0 10px;font:600 .9rem var(--font-body);color:var(--fg);background:var(--panel);border:1.5px solid var(--sign);border-radius:999px;box-shadow:0 1px 4px rgb(0 0 0/.25);cursor:pointer}
+  .vctog[aria-pressed=true]{background:var(--sign);color:var(--sign-ink)}
+}
 </style>
 </head>
 <body>
@@ -301,6 +311,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
     <div><span class="lg-v"></span> Visitor center</div>
     <div><span class="lg-p"></span> NPS unit boundary</div>
   </div>
+  <button type="button" class="vctog" id="vcTog" aria-pressed="false"><span class="lg-v" aria-hidden="true"></span>Visitor centers</button>
 </div>
 </main>
 </div>
@@ -491,7 +502,7 @@ function applyTheme(){
   var hp=hillPaint();for(var k in hp)set("hill",k,hp[k]);
   [["v_roadlbl",MC.rlab],["v_wlbl",MC.wlab],["v_peak",MC.rlab],["v_place",MC.lab]].forEach(function(a){set(a[0],"text-color",a[1]);set(a[0],"text-halo-color",MC.halo)});
   set("extentfill","fill-color",css("--green-2"));set("extentline","line-color",css("--green"));
-  set("vcall","circle-color",css("--gold"));set("vcall","circle-stroke-color",css("--pinring"));
+  set("vcall","circle-color",css("--vc"));set("vcall","circle-stroke-color",css("--pinring"));
 }
 /* ---------- city labels (HTML, no glyph server needed) ---------- */
 var cityMk=[];
@@ -978,11 +989,12 @@ function ui(){
     else if(e.key==="Escape"){if(!$("ac").hidden){$("ac").hidden=true;$("q").setAttribute("aria-expanded","false");e.stopPropagation()}}});
   $("ac").addEventListener("mousedown",function(e){var li=e.target.closest("li[data-i]");if(li){e.preventDefault();pickAc(+li.dataset.i)}});
   $("q").addEventListener("blur",function(){setTimeout(function(){$("ac").hidden=true},120)});
+  $("vcTog").onclick=function(){var cb=$("vcAll");cb.checked=!cb.checked;cb.onchange()};
   $("vcAll").onchange=function(){
     if(!ready){this.checked=false;return}
-    state.vcAll=this.checked;
+    state.vcAll=this.checked;$("vcTog").setAttribute("aria-pressed",String(this.checked));
     if(this.checked){
-      if(!map.getLayer("vcall"))map.addLayer({id:"vcall",type:"circle",source:"vcs",paint:{"circle-radius":["interpolate",["linear"],["zoom"],4,3,10,7],"circle-color":css("--gold"),"circle-stroke-color":css("--pinring"),"circle-stroke-width":1.5}});
+      if(!map.getLayer("vcall"))map.addLayer({id:"vcall",type:"circle",source:"vcs",paint:{"circle-radius":["interpolate",["linear"],["zoom"],4,4.5,7,6,10,9],"circle-color":css("--vc"),"circle-stroke-color":css("--pinring"),"circle-stroke-width":2}});
       if(!vcHandlers){vcHandlers=true;
         map.on("mousemove","vcall",function(e){map.getCanvas().style.cursor="pointer";var f=e.features[0];popup.setLngLat(f.geometry.coordinates).setHTML(esc(f.properties.n)).addTo(map)});
         map.on("mouseleave","vcall",function(){map.getCanvas().style.cursor="";popup.remove()});
