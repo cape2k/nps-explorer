@@ -295,7 +295,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
   <div class="tools pad">
     <div class="sbox">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Search by park name or code" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac" aria-label="Search parks">
+      <input id="q" type="search" placeholder="Search by name, state or code" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac" aria-label="Search parks">
       <ul class="ac" id="ac" role="listbox" hidden></ul>
     </div>
     <div class="chips" id="chips" role="group" aria-label="Designation"></div>
@@ -1016,13 +1016,57 @@ function select(code,fly,fromUrl){
 }
 
 /* ---------- search ---------- */
+var STC={al:"alabama",ak:"alaska",as:"american samoa",az:"arizona",ar:"arkansas",ca:"california",co:"colorado",ct:"connecticut",de:"delaware",dc:"district of columbia",fl:"florida",ga:"georgia",gu:"guam",hi:"hawaii",id:"idaho",il:"illinois",in:"indiana",ia:"iowa",ks:"kansas",ky:"kentucky",la:"louisiana",me:"maine",md:"maryland",ma:"massachusetts",mi:"michigan",mn:"minnesota",ms:"mississippi",mo:"missouri",mt:"montana",ne:"nebraska",nv:"nevada",nh:"new hampshire",nj:"new jersey",nm:"new mexico",ny:"new york",nc:"north carolina",nd:"north dakota",mp:"northern mariana islands",oh:"ohio",ok:"oklahoma",or:"oregon",pa:"pennsylvania",pr:"puerto rico",ri:"rhode island",sc:"south carolina",sd:"south dakota",tn:"tennessee",tx:"texas",ut:"utah",vt:"vermont",va:"virginia",vi:"virgin islands",wa:"washington",wv:"west virginia",wi:"wisconsin",wy:"wyoming"};
+var ABBR={np:"national park",nm:"national monument",nhp:"national historical park",nhs:"national historic site",nra:"national recreation area",nmem:"national memorial",nb:"national battlefield",nmp:"national military park",ns:"national seashore",nl:"national lakeshore",npres:"national preserve",nht:"national historic trail",nst:"national scenic trail"};
+var ALIAS={mt:"mount",ft:"fort",st:"saint"},SKIP={"in":1,"of":1,"the":1,"and":1},SIDX={};
+/* lower case, no accents or okina, punctuation as spaces */
+function norm(s){return String(s).normalize("NFD").replace(/[\u0300-\u036f\u02bb\u02bc\u2018\u2019'.]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
+function doc(p){
+  if(!SIDX[p[0]]){var n=norm(p[1]),k=norm(kind(p)),s=norm([p[6]].concat(p[7]||[]).join(" , "));
+    SIDX[p[0]]={n:n,k:k,st:[p[6]].concat(p[7]||[]).map(norm),w:(n+" "+k+" "+s).split(" ")}}
+  return SIDX[p[0]];
+}
+/* true when a and b differ by at most max edits (a swapped pair of letters counts as one) */
+function near(a,b,max){
+  if(Math.abs(a.length-b.length)>max)return false;
+  var prev2,prev=[],cur,i,j;for(j=0;j<=b.length;j++)prev[j]=j;
+  for(i=1;i<=a.length;i++){cur=[i];for(j=1;j<=b.length;j++){
+      cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])cur[j]=Math.min(cur[j],prev2[j-2]+1)}
+    prev2=prev;prev=cur}
+  return prev[b.length]<=max;
+}
+/* lower is better; -1 means no match */
+function tokenScore(t,d,fuzzy){
+  if(d.w.indexOf(t)>-1||(t.length>3&&t.slice(-1)==="s"&&d.w.indexOf(t.slice(0,-1))>-1))return 0;
+  if(ABBR[t]&&(d.k===ABBR[t]||d.k.indexOf(ABBR[t]+" ")===0))return 1;
+  if(STC[t]&&d.st.indexOf(STC[t])>-1)return 1;
+  if(ALIAS[t]&&d.w.indexOf(ALIAS[t])>-1)return 1;
+  if(d.w.some(function(w){return w.indexOf(t)===0}))return 2;
+  if(t.length>2&&d.n.indexOf(t)>-1)return 3;
+  if(fuzzy&&t.length>3){var max=t.length>7?2:1;if(d.w.some(function(w){return near(t,w,max)||(w.length>t.length&&near(t,w.slice(0,t.length),max))}))return 6}
+  return-1;
+}
+/* every word typed has to match something; typo matching is used only when nothing matches as typed */
+function search(q,list){
+  var nq=norm(q),tk=nq.split(" ").filter(function(t){return t&&!(SKIP[t]&&nq!==t)});
+  if(!tk.length)return[];
+  var run=function(fuzzy){var out=[];list.forEach(function(p){
+    var d=doc(p),sum=0;
+    if(p[0].toLowerCase()===nq)sum=-100;
+    else{for(var i=0;i<tk.length;i++){var s=tokenScore(tk[i],d,fuzzy);if(s<0)return;sum+=s}
+      if(d.n.indexOf(nq)===0)sum-=20;else if(d.n.indexOf(nq)>-1)sum-=10;
+      if(STC[nq]&&d.st.indexOf(STC[nq])>-1)sum-=40}
+    out.push([sum,p[5]===0?0:1,p])});return out};
+  var r=run(false);if(!r.length)r=run(true);
+  return r.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]||a[2][1].localeCompare(b[2][1])}).map(function(x){return x[2]});
+}
 var acItems=[],acIdx=-1;
 function showAc(){
   var q=$("q").value.trim().toLowerCase(),ul=$("ac");
   if(!q){ul.hidden=true;$("q").setAttribute("aria-expanded","false");$("q").removeAttribute("aria-activedescendant");return}
-  acItems=P.filter(function(p){return pass(p)&&(p[1].toLowerCase().indexOf(q)>-1||p[0].toLowerCase()===q)}).sort(function(a,b){
-    var as=a[1].toLowerCase().indexOf(q)===0?0:1,bs=b[1].toLowerCase().indexOf(q)===0?0:1;return as-bs||a[1].localeCompare(b[1])}).slice(0,8);
-  acIdx=acItems.length?0:-1;var hidden=!acItems.length&&filtering()&&P.some(function(p){return p[1].toLowerCase().indexOf(q)>-1||p[0].toLowerCase()===q});
+  acItems=search(q,P.filter(pass)).slice(0,8);
+  acIdx=acItems.length?0:-1;var hidden=!acItems.length&&filtering()&&search(q,P).length>0;
   ul.innerHTML=acItems.length?acItems.map(function(p,i){return'<li role="option" id="ao'+i+'" data-i="'+i+'" aria-selected="'+(i===0)+'">'+esc(p[1])+"<small>"+esc(kind(p))+" · "+esc(stl(p))+"</small></li>"}).join(""):'<li role="option" aria-selected="false">'+(hidden?"No matches with the current filters. Clear filters to search all units.":"No matching units")+'</li>';
   ul.hidden=false;$("q").setAttribute("aria-expanded","true");
   if(acItems.length)$("q").setAttribute("aria-activedescendant","ao0");else $("q").removeAttribute("aria-activedescendant");
