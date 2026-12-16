@@ -269,6 +269,11 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
 :root{--vc:#c8560a}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--vc:#e8b13a}}
 :root[data-theme="dark"]{--vc:#e8b13a}
+/* park card: collapsible sections */
+.sec.vi{margin:0;padding:0 12px}
+.sec>summary{cursor:pointer;padding:11px 0;font-weight:600;font-size:1.05rem;color:var(--brown)}
+.sec[open]{padding-bottom:12px}
+.sec>summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 /* phones: the legend and sidebar checkbox are hidden, so this button is both the key and the toggle */
 .vctog{display:none}
 @media (max-width:760px){
@@ -778,28 +783,51 @@ function money(c){var n=parseFloat(c);if(isNaN(n))return esc(c==null?"":c);retur
 function extUrl(u){u=u||"";return/^https?:\/\//i.test(u)?u.replace(/^http:\/\/((?:[a-z0-9-]+\.)*nps\.gov)(?=[\/?#]|$)/i,"https://$1"):""}
 function hostOf(u){var m=/^https?:\/\/([^\/?#]+)/i.exec(u);return m?m[1].replace(/^www\./i,"").toLowerCase():""}
 function npsUrl(u){return/^https:\/\/([a-z0-9-]+\.)*nps\.gov\//i.test(u||"")?u:""}
+/* Returns {sum, secs}: the short summary at the top of the card, and the collapsible detail sections below it. */
+function sec(title,body){return'<details class="sec vi"><summary>'+title+"</summary>"+body+"</details>"}
+/* One line on whether the unit is open today, using only what the snapshot says */
+function openToday(hs,today){
+  var day=DAYS[(new Date().getDay()+6)%7],closed=[],changed=false,vals=[];
+  hs.forEach(function(o){
+    var v=(o.w||{})[day];
+    (o.x||[]).forEach(function(x){if((!x.s||x.s<=today)&&(!x.e||x.e>=today)){if(allClosed(x.w))closed.push(x.n||o.n||"Closure");else if(x.w&&x.w[day])v=x.w[day];changed=true}});
+    if(v)vals.push(String(v).trim())});
+  if(closed.length)return hs.length>1?"Some areas closed (see hours)":"Closed";
+  if(!vals.length)return"Not listed";
+  if(vals.every(function(v){return/^closed$/i.test(v)}))return"Closed";
+  if(hs.length>1)return"Varies by area (see hours)";
+  return vals[0]+(changed?" (changed hours)":"");
+}
+function feeSummary(fe){
+  if(!fe.length)return"None listed";
+  var find=function(t){return fe.filter(function(f){return f.t===t})[0]},car=find("Entrance - Private Vehicle"),one=find("Entrance - Per Person");
+  var out=[];if(car)out.push(money(car.c)+" per vehicle");if(one)out.push(money(one.c)+" per person");
+  if(!out.length)return"See Fees and passes";
+  return out.join(", ")+(find("Nonresident")?" (nonresident fees may apply)":"");
+}
 function visitHtml(code){
   var V=INLINE["visit.json"],link='<p class="more"><a href="https://www.nps.gov/'+code.toLowerCase()+'/index.htm" target="_blank" rel="noopener">Check nps.gov for current conditions</a></p>';
-  if(!V||!V.parks)return'<section class="vi"><h3>Visitor information</h3><p class="na">Hours, entrance fees and alerts are not included in this version of the page.</p>'+link+"</section>";
+  if(!V||!V.parks)return{sum:'<p class="na">Hours, entrance fees and alerts are not included in this version of the page.</p>',secs:link};
   var age=ageDays(V.asof),snap,stale=true;
   if(age==null)snap="The date of this NPS data snapshot is unknown. Verify details on nps.gov before you travel.";
   else if(age>30)snap="Out of date: this NPS snapshot is "+age+" days old (taken "+fmtD(V.asof)+"). Verify on nps.gov before you travel.";
   else if(age>7)snap="NPS snapshot from "+fmtD(V.asof)+", "+age+" days ago. Alerts may have changed.";
   else{snap="NPS data as of "+fmtD(V.asof)+".";stale=false}
-  var head='<section class="vi" aria-labelledby="vih"><h3 id="vih">Visitor information</h3><p class="snap'+(stale?" stale":"")+'">'+snap+"</p>",r=V.parks[code];
-  if(!r)return head+'<p class="na">The NPS has no hours, fee or alert information for this unit in this snapshot.</p>'+link+"</section>";
-  var today=isoToday(),h=head;
+  var head='<p class="snap'+(stale?" stale":"")+'">'+snap+"</p>",r=V.parks[code];
+  if(!r)return{sum:head+'<p class="na">The NPS has no hours, fee or alert information for this unit in this snapshot.</p>',secs:link};
+  var today=isoToday(),h="",secs="";
   /* alerts */
-  h+="<h4>Alerts</h4>";
-  var al=r.a||[];
+  var al=(r.a||[]).slice(),isBad=function(a){return/closure|danger/i.test(a.c||"")};
+  al.sort(function(a,b){return isBad(b)-isBad(a)});
+  var urgent=al.filter(isBad);
   if(!al.length)h+='<p class="na">No alerts were listed in this snapshot.</p>';
   else h+="<ul>"+al.map(function(a){
     var cl=/closure|danger/i.test(a.c||"")?"bad":/caution/i.test(a.c||"")?"warn":"info",u=npsUrl(a.u);
     return'<li class="al '+cl+'"><span class="cat">'+esc(a.c||"Alert")+'</span><br><span class="t">'+esc(a.t||"")+"</span>"+(a.d?"<p>"+esc(a.d)+"</p>":"")+
       '<span class="sub">'+(a.l?"Updated "+fmtD(a.l)+(u?" · ":""):"")+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Details on nps.gov</a>':"")+"</span></li>"}).join("")+"</ul>";
+  secs+=sec("Alerts ("+al.length+")",h);h="";
   /* standard hours */
   var hs=r.h||[];
-  h+="<h4>Operating hours</h4>";
   var hb=hs.map(function(o){
     var t=hoursRows(o.w);if(!t&&!o.d)return"";
     return(hs.length>1&&o.n?'<p class="sub"><b>'+esc(o.n)+"</b></p>":"")+(o.d?"<p>"+esc(o.d)+"</p>":"")+t}).join("");
@@ -814,13 +842,16 @@ function visitHtml(code){
     var closed=allClosed(x.w),now=(!x.s||x.s<=today)&&(!x.e||x.e>=today),rows=closed?"":hoursRows(x.w);
     return"<li><p><b>"+esc(x.n||(closed?"Closure":"Changed hours"))+'</b><span class="st'+(closed?" bad":"")+'">'+(closed?"Closed":"Different hours")+"</span>"+(now?'<span class="st">In effect now</span>':"")+'<br><span class="sub">'+
       dRange(x.s,x.e)+"</span></p>"+rows+"</li>"}).join("")+"</ul>";
+  secs+=sec("Hours and closures",h);h="";
   /* fees and passes */
   var fe=r.f||[],ps=r.p||[];
-  h+="<h4>Entrance fees</h4>";
   var fl=function(a){return a.map(function(f){return'<div class="fee"><span><b>'+esc(f.t||"")+"</b>"+(f.d?'<br><span class="sub">'+esc(f.d)+"</span>":"")+'</span><span class="amt">'+money(f.c)+"</span></div>"}).join("")};
   h+=fe.length?fl(fe):'<p class="na">The NPS lists no entrance fee for this unit. Many units are free, so confirm on nps.gov.</p>';
   if(ps.length)h+="<h4>Passes</h4>"+fl(ps);
-  return h+link+"</section>";
+  secs+=sec("Fees and passes",h);
+  var sum=head+'<dl class="kv"><dt>'+(stale?"Hours, per snapshot":"Today")+"</dt><dd>"+esc(openToday(hs,today))+"</dd><dt>Entrance fee</dt><dd>"+feeSummary(fe)+"</dd></dl>";
+  if(urgent.length)sum+='<ul>'+urgent.slice(0,3).map(function(a){return'<li class="al bad"><span class="cat">'+esc(a.c)+'</span><br><span class="t">'+esc(a.t||"")+"</span></li>"}).join("")+"</ul>"+(urgent.length>3?'<p class="sub">'+(urgent.length-3)+" more under Alerts.</p>":"");
+  return{sum:sum,secs:secs+link};
 }
 /* ---------- clear filters ---------- */
 function activeFilters(){var n=0;for(var g in state.groups){if(state.groups[g])n++}return n+(state.st?1:0)+(state.trails?1:0)+(state.vcAll?1:0)}
@@ -934,15 +965,15 @@ function select(code,fly,fromUrl){
     else if(poly)map.fitBounds(poly,{padding:pad(70),maxZoom:10,duration:reduce?0:800});
     else map.flyTo({center:[p[2],p[3]],zoom:z,padding:pad(0),duration:reduce?0:800});
   }
-  var c=$("card");
+  var c=$("card"),vi=visitHtml(code);
   c.innerHTML='<button class="back" id="back">&larr; Back to list</button>'+
    '<div class="plate"><div class="des">'+shapeSvg(p[5],16)+"<span>"+esc(TRL[code.toLowerCase()]?(NST[code.toLowerCase()]?"National Scenic Trail":NGT[code.toLowerCase()]?"National Geologic Trail":"National Historic Trail"):(desig(p)||GN[p[5]]))+"</span></div><h2>"+esc(p[1])+"</h2></div>"+
+    '<section class="vi" aria-label="Visit summary">'+vi.sum+'</section>'+'<dl class="kv"><dt>Location</dt><dd>'+esc(stl(p))+'</dd>'+(p[4]==null&&TRL[code.toLowerCase()]?'':'<dt>Area</dt><dd>'+acres(p[4])+'</dd>')+(TB[code]?'<dt>Route length</dt><dd>about '+fmt(Math.round(TLEN[code]/10)*10)+' miles</dd>':'')+'<dt>Code</dt><dd>'+p[0]+'</dd></dl>'+
+    '<a class="btn" href="https://www.nps.gov/'+p[0].toLowerCase()+'/index.htm" target="_blank" rel="noopener">Plan your visit</a>'+
    (INFO[code]&&INFO[code][1]?'<figure class="hero"><img src="'+esc(INFO[code][1])+'" alt="'+esc(INFO[code][2])+'" loading="lazy" onerror="this.parentNode.hidden=true">'+(INFO[code][3]?'<figcaption>'+esc(INFO[code][3])+'</figcaption>':'')+'</figure>':'')+
    (INFO[code]&&INFO[code][0]?'<p class="desc">'+esc(INFO[code][0])+'</p>':'')+
-   visitHtml(code)+'<dl class="kv"><dt>Location</dt><dd>'+esc(stl(p))+'</dd>'+(p[4]==null&&TRL[code.toLowerCase()]?'':'<dt>Area</dt><dd>'+acres(p[4])+'</dd>')+(TB[code]?'<dt>Route length</dt><dd>about '+fmt(Math.round(TLEN[code]/10)*10)+' miles</dd>':'')+'<dt>Code</dt><dd>'+p[0]+'</dd></dl>'+
-   '<a class="btn" href="https://www.nps.gov/'+p[0].toLowerCase()+'/index.htm" target="_blank" rel="noopener">Plan your visit</a>'+
-   (vcs.length?'<h3>Visitor centers</h3><ul class="vcl">'+vcs.map(function(v,i){return'<li><button data-v="'+i+'"><i></i><span>'+vcLabel(v)+(v[3]?'<br><span class="meta">'+esc(v[3])+(v[5]?" · Passport stamp":"")+"</span>":(v[5]?'<br><span class="meta">Passport stamp</span>':""))+"</span></button>"+vcDetail(v)+"</li>"}).join("")+"</ul>":'<p class="note">No visitor center locations are listed for this unit.</p>')+
-   (TB[code]?'<p class="note">The coloured line is this trail\'s designated route from NPS data, simplified for the web, so it is approximate. The trail crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p><button type="button" class="chip" id="trToggle" aria-pressed="true">Show route on map</button>':TRL[code.toLowerCase()]?'<p class="note">This pin marks one representative point on a long trail, not its start or end. The route crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p>':poly?'<p class="note">The green outline is the NPS boundary, simplified for the web. It is not a legal survey.</p>':ac?'<p class="note">The dashed green circle shows this unit\'s area to scale. It is not the legal boundary.</p>':'');
+    (vcs.length?sec("Visitor centers ("+vcs.length+")",'<ul class="vcl">'+vcs.map(function(v,i){return'<li><button data-v="'+i+'"><i></i><span>'+vcLabel(v)+(v[3]?'<br><span class="meta">'+esc(v[3])+(v[5]?" · Passport stamp":"")+"</span>":(v[5]?'<br><span class="meta">Passport stamp</span>':""))+"</span></button>"+vcDetail(v)+"</li>"}).join("")+"</ul>"):'<p class="note">No visitor center locations are listed for this unit.</p>')+
+   (TB[code]?'<p class="note">The coloured line is this trail\'s designated route from NPS data, simplified for the web, so it is approximate. The trail crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p><button type="button" class="chip" id="trToggle" aria-pressed="true">Show route on map</button>':TRL[code.toLowerCase()]?'<p class="note">This pin marks one representative point on a long trail, not its start or end. The route crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p>':poly?'<p class="note">The green outline is the NPS boundary, simplified for the web. It is not a legal survey.</p>':ac?'<p class="note">The dashed green circle shows this unit\'s area to scale. It is not the legal boundary.</p>':'')+vi.secs;
   if(mob()&&$("sheet").dataset.sheet==="min")sheet("mid");
   c.hidden=false;$("listView").style.display="none";c.scrollTop=0;
   $("back").onclick=closeSel;
