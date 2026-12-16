@@ -772,7 +772,8 @@ function hoursRows(w){
 function allClosed(w){var any=false;for(var k in w){if(!w[k])continue;any=true;if(!/^closed$/i.test(String(w[k]).trim()))return false}return any}
 function dRange(s,e){if(s&&e&&s!==e)return(s.slice(0,4)===e.slice(0,4)?fmtD(s,true):fmtD(s))+" – "+fmtD(e);return fmtD(s||e)}
 function money(c){var n=parseFloat(c);if(isNaN(n))return esc(c==null?"":c);return n===0?"Free":"$"+(n%1?n.toFixed(2):n)}
-function extUrl(u){return/^https?:\/\//i.test(u||"")?u:""}
+/* only http(s) links are used; nps.gov addresses are upgraded to https (the site redirects anyway), other hosts are left as given */
+function extUrl(u){u=u||"";return/^https?:\/\//i.test(u)?u.replace(/^http:\/\/((?:[a-z0-9-]+\.)*nps\.gov)(?=[\/?#]|$)/i,"https://$1"):""}
 function hostOf(u){var m=/^https?:\/\/([^\/?#]+)/i.exec(u);return m?m[1].replace(/^www\./i,"").toLowerCase():""}
 function npsUrl(u){return/^https:\/\/([a-z0-9-]+\.)*nps\.gov\//i.test(u||"")?u:""}
 function visitHtml(code){
@@ -904,7 +905,7 @@ function vcDetail(v){
   if(x.e)h+='<p><b>Email</b> <a href="mailto:'+esc(x.e)+'">'+esc(x.e)+"</a></p>";
   var vu=extUrl(x.u);
   /* most links are nps.gov pages, but some visitor centers are run by partners, so name the real site */
-  if(vu)h+='<p><a href="'+esc(vu)+'" target="_blank" rel="noopener">'+(npsUrl(vu.replace(/^http:/i,"https:"))?"Visitor center page on nps.gov":"Visitor center website ("+esc(hostOf(vu))+")")+"</a></p>";
+  if(vu)h+='<p><a href="'+esc(vu)+'" target="_blank" rel="noopener">'+(npsUrl(vu)?"Visitor center page on nps.gov":"Visitor center website ("+esc(hostOf(vu))+")")+"</a></p>";
   return h+"</details>";
 }
 function select(code,fly,fromUrl){
