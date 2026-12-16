@@ -326,7 +326,7 @@ var TRL={"iafl":5.5,"appa":5,"iatr":6.8,"natt":7,"neen":7.5,"noco":4.8,"pohe":6.
 var DR=/\b(National (?:Historical Park and (?:Ecological )?Preserve|Historical Park|Historic Site|Military Park|Battlefield Park|Battlefield Site|Battlefield|Recreation Area|Park & Preserve|Monument & Preserve|Monument|Memorial Parkway|Memorial|Seashore|Lakeshore|Preserve|Scenic Riverways|Scenic Riverway|Scenic River|Wild and Scenic River|River & Recreation Area|Recreational River|River|Reserve|Historical Reserve|Historic Area|Park))$/;function desig(p){var m=DR.exec(p[1]);return m?m[1]:""}
 function kind(p){var c=p[0].toLowerCase();return TRL[c]?(NST[c]?"National Scenic Trail":NGT[c]?"National Geologic Trail":"National Historic Trail"):(desig(p)||SHORT[p[5]])}
 var P=[],VC={},INFO={},SB={},GEO=null,NE=null,PB={},byCode={};
-var state={q:"",groups:{},st:"",sel:null,vcAll:false,sort:"name",prevSort:"name",loc:null,locBusy:false,routes:true,hid:{}};
+var state={q:"",groups:{},st:"",trails:false,sel:null,vcAll:false,sort:"name",prevSort:"name",loc:null,locBusy:false,routes:true,hid:{}};
 var $=function(i){return document.getElementById(i)};
 var reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
 var PINIDS=["pins0","pins1","pins2","pins3","pins4"];var map,popup,vcMarkers=[],vcHandlers=false,stMarkers=[],ready=false,LBL={};
@@ -356,7 +356,7 @@ function addIcons(){
 /* ---------- data helpers ---------- */
 function stl(p){return[p[6]].concat(p[7]||[]).join(", ")}
 function inState(p,s){return p[6]===s||(p[7]&&p[7].indexOf(s)>-1)}
-function vcFor(c){var p=byCode[c];return VC[c]||[]}
+function vcFor(c){return VC[c]||[]}
 /* Some visitor center names carry a closure note ("... - Closed until further notice (11/6/2026)").
    vcName splits it off: returns [clean name, short status or "", original note]. Names that do not end in such a note are returned unchanged. */
 var VCST=/\s*(?:[-\u2013\u2014:,]\s*)?\(?\s*(temporarily closed|closed(?: until further notice)?)\s*\)?(?:\s*\(\d{1,2}\/\d{1,2}\/\d{2,4}\))?\s*$/i;
@@ -366,7 +366,7 @@ function shortName(n){var t=n.replace(/\s+National\s.*$/,"").replace(/\s+(Memori
 function pass(p){
   if(state.st&&!inState(p,state.st))return false;
   
-  var any=false,all=true;for(var g in state.groups){if(state.groups[g])any=true}
+  var any=false;for(var g in state.groups){if(state.groups[g])any=true}
   /* designation chips pick regular units, the Trails toggle picks trails; when both are used they add together */
   var tr=!!TRL[p[0].toLowerCase()];
   if(any||state.trails){if(tr?!state.trails:!(any&&state.groups[p[5]]))return false}
