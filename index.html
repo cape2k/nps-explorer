@@ -162,6 +162,7 @@ header{background:var(--sign);border-bottom:0;box-shadow:inset 0 0 0 4px var(--s
 .card h3{font:600 1.1rem var(--font-body);color:var(--brown)}
 #mapwrap::after{content:"";position:absolute;inset:6px;border:1.5px solid var(--neat);pointer-events:none;z-index:1}
 .legend{left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-width:178px;border:1.5px solid var(--sign);border-radius:2px;background:var(--panel);padding:9px 11px;gap:5px;font-size:.88rem;color:var(--fg)}
+.legend:empty{display:none}
 .legend b{font:600 .95rem var(--font-body);color:var(--brown);margin-bottom:2px}
 .legend em{margin-left:auto;font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
 .maplibregl-popup .maplibregl-popup-content{background:var(--sign);color:var(--sign-ink);font:600 .92rem var(--font-body)}
@@ -309,12 +310,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
 <div id="mapwrap">
   <div class="loading" id="loading" role="status"><div>Loading map data</div><div class="bar" aria-hidden="true"></div></div>
   <div id="map" role="application" aria-label="Map of National Park Service units"></div>
-  <div class="legend" id="legend" aria-hidden="true">
-    <div><svg width="14" height="14" viewBox="-1 -1 2 2"><rect x="-.9" y="-.9" width="1.8" height="1.8" rx=".35" fill="#5d6a42"/></svg> National park</div>
-    <div><svg width="14" height="14" viewBox="-1 -1 2 2"><rect x="-.9" y="-.9" width="1.8" height="1.8" rx=".35" fill="#7d8963"/></svg> Other NPS unit</div>
-    <div><span class="lg-v"></span> Visitor center</div>
-    <div><span class="lg-p"></span> NPS unit boundary</div>
-  </div>
+  <div class="legend" id="legend" aria-hidden="true"></div>
   <button type="button" class="vctog" id="vcTog" aria-pressed="false"><span class="lg-v" aria-hidden="true"></span>Visitor centers</button>
 </div>
 </main>
