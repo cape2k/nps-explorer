@@ -318,7 +318,7 @@ var P=[],VC={},INFO={},SB={},GEO=null,NE=null,PB={},byCode={};
 var state={q:"",groups:{},st:"",sel:null,vcAll:false,sort:"name",prevSort:"name",loc:null,locBusy:false,routes:true,hid:{}};
 var $=function(i){return document.getElementById(i)};
 var reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
-var PINIDS=["pins0","pins1","pins2","pins3","pins4"];var map,popup,vcMarkers=[],stMarkers=[],ready=false,LBL={};
+var PINIDS=["pins0","pins1","pins2","pins3","pins4"];var map,popup,vcMarkers=[],vcHandlers=false,stMarkers=[],ready=false,LBL={};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
 function fmt(n){return n==null?"–":n.toLocaleString("en-US")}
 function acres(n){return n==null?"Acreage not listed":n===0?"Under 1 acre":fmt(n)+" acres"}
@@ -538,7 +538,7 @@ function initMap(){
     map.addSource("sel",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
     map.addLayer({id:"selpin",type:"symbol",source:"sel",layout:{"icon-image":"pinsel","icon-anchor":"center","icon-allow-overlap":true}});
     
-    map.on("moveend",refreshList);map.on("moveend",updateCities);map.on("click","ppoly",function(e){if(map.queryRenderedFeatures(e.point,{layers:PINIDS}).length)return;if(map.getLayer("trl_hit")&&map.queryRenderedFeatures(e.point,{layers:["trl_hit"]}).length)return;select(e.features[0].properties.c,true)});
+    map.on("moveend",refreshList);map.on("moveend",updateCities);map.on("click","ppoly",function(e){if(map.queryRenderedFeatures(e.point,{layers:PINIDS}).length)return;if(map.getLayer("trl_hit")&&map.queryRenderedFeatures(e.point,{layers:["trl_hit"]}).length)return;if(state.vcAll&&map.getLayer("vcall")&&map.queryRenderedFeatures(e.point,{layers:["vcall"]}).length)return;select(e.features[0].properties.c,true)});
     PINIDS.forEach(function(id){map.on("mousemove",id,function(e){
       map.getCanvas().style.cursor="pointer";var f=e.features[0],p=byCode[f.properties.c];
       popup.setLngLat(f.geometry.coordinates).setHTML(esc(p[1])).addTo(map)});
@@ -983,6 +983,11 @@ function ui(){
     state.vcAll=this.checked;
     if(this.checked){
       if(!map.getLayer("vcall"))map.addLayer({id:"vcall",type:"circle",source:"vcs",paint:{"circle-radius":["interpolate",["linear"],["zoom"],4,3,10,7],"circle-color":css("--gold"),"circle-stroke-color":css("--pinring"),"circle-stroke-width":1.5}});
+      if(!vcHandlers){vcHandlers=true;
+        map.on("mousemove","vcall",function(e){map.getCanvas().style.cursor="pointer";var f=e.features[0];popup.setLngLat(f.geometry.coordinates).setHTML(esc(f.properties.n)).addTo(map)});
+        map.on("mouseleave","vcall",function(){map.getCanvas().style.cursor="";popup.remove()});
+        map.on("click","vcall",function(e){select(e.features[0].properties.c,true)});
+      }
       map.setLayoutProperty("vcall","visibility","visible");
       map.fitBounds([[-126,23.5],[-65.5,50]],{padding:pad(20),duration:reduce?0:700});
     }else if(map.getLayer("vcall"))map.setLayoutProperty("vcall","visibility","none");
