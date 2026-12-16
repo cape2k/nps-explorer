@@ -59,7 +59,7 @@ def main():
         if c not in cset:
             bad("boundary polygon for unknown unit %s" % c)
 
-    m = re.search(r"var TRL=\{(.*?)\};", html)
+    m = re.search(r"var TRL=\{(.*?)\};", read_text(os.path.join(a.root, "app.js")))
     trl = {c.upper() for c in re.findall(r'"(\w+)"\s*:\s*[\d.]+', m.group(1))} if m else set()
     if not trl:
         bad("could not read the TRL trail table")
@@ -88,10 +88,8 @@ def main():
     if shutil.which("node"):
         i = html.index("<script>var INLINE=")
         j = html.index("</script>", i)
-        k = html.index("<script>", j)
-        e = html.index("</script>", k)
         with tempfile.TemporaryDirectory() as d:
-            for n, src in (("data.js", html[i + 8:j]), ("app.js", html[k + 8:e])):
+            for n, src in (("data.js", html[i + 8:j]), ("app.js", read_text(os.path.join(a.root, "app.js")))):
                 f = os.path.join(d, n)
                 open(f, "w", encoding="utf-8").write(src)
                 r = subprocess.run(["node", "--check", f], capture_output=True, text=True)

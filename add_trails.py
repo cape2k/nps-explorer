@@ -108,7 +108,7 @@ def main():
     if not os.path.exists(a.html):
         sys.exit("Page not found: %s (put it there or pass its path / --root)" % a.html)
     html = read_text(a.html)
-    m = re.search(r"var TRL=\{(.*?)\};", html)
+    m = re.search(r"var TRL=\{(.*?)\};", read_text(os.path.join(os.path.dirname(os.path.abspath(a.html)), "app.js")))
     if not m or "var INLINE={" not in html:
         sys.exit("This does not look like the Find a park page.")
     valid = set(re.findall(r'"(\w+)"\s*:\s*[\d.]+', m.group(1)))

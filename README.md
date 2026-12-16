@@ -2,7 +2,7 @@
 
 An interactive map of the National Park Service. Search and filter parks, monuments, historic sites, recreation areas and national trails; zoom from the whole country down to a single unit; and open a card with its size, visitor centers, hours, fees and current alerts.
 
-The whole app is one file, `index.html`. All of its data is embedded in the page, so there is no build step and no backend.
+The page is `index.html`, with its styles in `styles.css` and `maplibre.css` and its script in `app.js`. All data is embedded in `index.html`, so there is no build step and no backend.
 
 ## What it does
 
@@ -75,7 +75,10 @@ Parses the embedded data, checks that unit codes agree across parks, trail route
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The app, with all its data embedded |
+| `index.html` | The page markup, with all data embedded |
+| `styles.css` | App styles; color and font tokens are at the top |
+| `maplibre.css` | MapLibre GL JS stylesheet |
+| `app.js` | App script |
 | `fetch_trails.py` | Downloads national trail routes from NPS ArcGIS services |
 | `add_trails.py` | Embeds trail routes in the page |
 | `add_boundaries.py` | Embeds park boundary polygons in the page (source: `nps-boundary.json`) |
