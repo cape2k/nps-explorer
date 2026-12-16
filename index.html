@@ -254,6 +254,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
 .vi .amt{font-weight:700;white-space:nowrap}
 .vi .sub{font-size:.85rem;color:var(--muted)}
 .vi .more{font-size:.88rem;margin-top:10px}
+.vctag{display:inline-block;font:700 .72rem var(--font-body);color:var(--bad);border:1px solid currentColor;border-radius:999px;padding:0 7px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+.maplibregl-popup-content .vctag{color:inherit}
 /* visitor-center markers: own colour (white glyph on orange; dark glyph on amber in dark mode) */
 :root{--vc:#c8560a}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--vc:#e8b13a}}
@@ -357,6 +359,11 @@ function addIcons(){
 function stl(p){return[p[6]].concat(p[7]||[]).join(", ")}
 function inState(p,s){return p[6]===s||(p[7]&&p[7].indexOf(s)>-1)}
 function vcFor(c){var p=byCode[c];return VC[c]||[]}
+/* Some visitor center names carry a closure note ("... - Closed until further notice (11/6/2026)").
+   vcName splits it off: returns [clean name, short status or "", original note]. Names that do not end in such a note are returned unchanged. */
+var VCST=/\s*(?:[-\u2013\u2014:,]\s*)?\(?\s*(temporarily closed|closed(?: until further notice)?)\s*\)?(?:\s*\(\d{1,2}\/\d{1,2}\/\d{2,4}\))?\s*$/i;
+function vcName(v){var n=v[0],m=VCST.exec(n);if(!m||m.index<3)return[n,"",""];var st=m[1].toLowerCase();return[n.slice(0,m.index),st.charAt(0).toUpperCase()+st.slice(1),n.slice(m.index).replace(/^[\s\-\u2013\u2014:,]+/,"").replace(/^\((.*)\)$/,"$1")]}
+function vcLabel(v){var x=vcName(v);return esc(x[0])+(x[1]?' <span class="vctag" title="'+esc(x[2])+'">'+esc(x[1])+"</span>":"")}
 function shortName(n){var t=n.replace(/\s+National\s.*$/,"").replace(/\s+(Memorial|Battlefield|Historic|Monument|Preserve|Parkway|Recreation).*$/,"");return t.length>=5?t:n}
 function pass(p){
   if(state.st&&!inState(p,state.st))return false;
@@ -578,7 +585,7 @@ function centroid(f){
   var best=null,ba=-1;rings.forEach(function(r){var a=0,cx=0,cy=0;for(var i=0,j=r.length-1;i<r.length;j=i++){var k=r[j][0]*r[i][1]-r[i][0]*r[j][1];a+=k;cx+=(r[j][0]+r[i][0])*k;cy+=(r[j][1]+r[i][1])*k}
     a/=2;if(Math.abs(a)>ba&&a){ba=Math.abs(a);best=[cx/(6*a),cy/(6*a)]}});return best}
 function vcFeatures(){
-  var out=[];for(var c in VC){vcFor(c).forEach(function(v){out.push({type:"Feature",properties:{n:v[0],c:c},geometry:{type:"Point",coordinates:[v[1],v[2]]}})})}
+  var out=[];for(var c in VC){vcFor(c).forEach(function(v){out.push({type:"Feature",properties:{n:vcName(v)[0],s:vcName(v)[1],c:c},geometry:{type:"Point",coordinates:[v[1],v[2]]}})})}
   return{type:"FeatureCollection",features:out};
 }
 
@@ -906,7 +913,7 @@ function select(code,fly,fromUrl){
   vcMarkers.forEach(function(m){m.remove()});vcMarkers=[];
   var vcs=vcFor(code);
   vcs.forEach(function(v){
-    var b=document.createElement("button");b.className="vm";b.setAttribute("aria-label",v[0]);b.title=v[0];
+    var b=document.createElement("button");b.className="vm";var nm=vcName(v),lb=nm[0]+(nm[1]?" ("+nm[1].toLowerCase()+")":"");b.setAttribute("aria-label",lb);b.title=lb;
     b.addEventListener("click",function(e){e.stopPropagation();map.flyTo({center:[v[1],v[2]],zoom:13,duration:reduce?0:700})});
     vcMarkers.push(new maplibregl.Marker({element:b}).setLngLat([v[1],v[2]]).addTo(map));
   });
@@ -924,7 +931,7 @@ function select(code,fly,fromUrl){
    (INFO[code]&&INFO[code][0]?'<p class="desc">'+esc(INFO[code][0])+'</p>':'')+
    visitHtml(code)+'<dl class="kv"><dt>Location</dt><dd>'+esc(stl(p))+'</dd>'+(p[4]==null&&TRL[code.toLowerCase()]?'':'<dt>Area</dt><dd>'+acres(p[4])+'</dd>')+(TB[code]?'<dt>Route length</dt><dd>about '+fmt(Math.round(TLEN[code]/10)*10)+' miles</dd>':'')+'<dt>Code</dt><dd>'+p[0]+'</dd></dl>'+
    '<a class="btn" href="https://www.nps.gov/'+p[0].toLowerCase()+'/index.htm" target="_blank" rel="noopener">Plan your visit</a>'+
-   (vcs.length?'<h3>Visitor centers</h3><ul class="vcl">'+vcs.map(function(v,i){return'<li><button data-v="'+i+'"><i></i><span>'+esc(v[0])+(v[3]?'<br><span class="meta">'+esc(v[3])+(v[5]?" · Passport stamp":"")+"</span>":(v[5]?'<br><span class="meta">Passport stamp</span>':""))+"</span></button>"+vcDetail(v)+"</li>"}).join("")+"</ul>":'<p class="note">No visitor center locations are listed for this unit.</p>')+
+   (vcs.length?'<h3>Visitor centers</h3><ul class="vcl">'+vcs.map(function(v,i){return'<li><button data-v="'+i+'"><i></i><span>'+vcLabel(v)+(v[3]?'<br><span class="meta">'+esc(v[3])+(v[5]?" · Passport stamp":"")+"</span>":(v[5]?'<br><span class="meta">Passport stamp</span>':""))+"</span></button>"+vcDetail(v)+"</li>"}).join("")+"</ul>":'<p class="note">No visitor center locations are listed for this unit.</p>')+
    (TB[code]?'<p class="note">The coloured line is this trail\'s designated route from NPS data, simplified for the web, so it is approximate. The trail crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p><button type="button" class="chip" id="trToggle" aria-pressed="true">Show route on map</button>':TRL[code.toLowerCase()]?'<p class="note">This pin marks one representative point on a long trail, not its start or end. The route crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p>':poly?'<p class="note">The green outline is the NPS boundary, simplified for the web. It is not a legal survey.</p>':ac?'<p class="note">The dashed green circle shows this unit\'s area to scale. It is not the legal boundary.</p>':'');
   if(mob()&&$("sheet").dataset.sheet==="min")sheet("mid");
   c.hidden=false;$("listView").style.display="none";c.scrollTop=0;
@@ -996,7 +1003,7 @@ function ui(){
     if(this.checked){
       if(!map.getLayer("vcall"))map.addLayer({id:"vcall",type:"circle",source:"vcs",paint:{"circle-radius":["interpolate",["linear"],["zoom"],4,4.5,7,6,10,9],"circle-color":css("--vc"),"circle-stroke-color":css("--pinring"),"circle-stroke-width":2}});
       if(!vcHandlers){vcHandlers=true;
-        map.on("mousemove","vcall",function(e){map.getCanvas().style.cursor="pointer";var f=e.features[0];popup.setLngLat(f.geometry.coordinates).setHTML(esc(f.properties.n)).addTo(map)});
+        map.on("mousemove","vcall",function(e){map.getCanvas().style.cursor="pointer";var f=e.features[0];popup.setLngLat(f.geometry.coordinates).setHTML(esc(f.properties.n)+(f.properties.s?' <span class="vctag">'+esc(f.properties.s)+"</span>":"")).addTo(map)});
         map.on("mouseleave","vcall",function(){map.getCanvas().style.cursor="";popup.remove()});
         map.on("click","vcall",function(e){select(e.features[0].properties.c,true)});
       }
