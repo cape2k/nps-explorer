@@ -467,7 +467,42 @@ function addTrailLayers(){
 /* Data: INLINE["visit.json"] = {asof:"YYYY-MM-DD", parks:{CODE:{a:[alerts],h:[hour sets],f:[entrance fees],p:[passes]}}}, built from the NPS API by add_visitor_info.py.
    It is a snapshot, so the card always shows how old it is and links to nps.gov for current conditions. */
 var DAYS=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"],DN=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-function isoToday(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+/* ---------- unit time zone ---------- */
+/* Hours, closures and "today" have to be read in the unit's own time zone, not the visitor's.
+   The zone is worked out from the unit's state and map point, so no extra data has to be embedded.
+   States that straddle a zone line use a longitude (or latitude) cut-off; units that follow their own local rules are listed by code. */
+var TZ_E="America/New_York",TZ_C="America/Chicago",TZ_M="America/Denver",TZ_P="America/Los_Angeles";
+var TZ_STATE={"Alabama":TZ_C,"Alaska":"America/Anchorage","American Samoa":"Pacific/Pago_Pago","Arizona":"America/Phoenix","Arkansas":TZ_C,"California":TZ_P,"Colorado":TZ_M,"Connecticut":TZ_E,"Delaware":TZ_E,"District of Columbia":TZ_E,"Florida":TZ_E,"Georgia":TZ_E,"Guam":"Pacific/Guam","Hawaii":"Pacific/Honolulu","Idaho":TZ_M,"Illinois":TZ_C,"Indiana":TZ_E,"Iowa":TZ_C,"Kansas":TZ_C,"Kentucky":TZ_E,"Louisiana":TZ_C,"Maine":TZ_E,"Maryland":TZ_E,"Massachusetts":TZ_E,"Michigan":TZ_E,"Minnesota":TZ_C,"Mississippi":TZ_C,"Missouri":TZ_C,"Montana":TZ_M,"Nebraska":TZ_C,"Nevada":TZ_P,"New Hampshire":TZ_E,"New Jersey":TZ_E,"New Mexico":TZ_M,"New York":TZ_E,"North Carolina":TZ_E,"North Dakota":TZ_C,"Northern Mariana Islands":"Pacific/Guam","Ohio":TZ_E,"Oklahoma":TZ_C,"Oregon":TZ_P,"Pennsylvania":TZ_E,"Puerto Rico":"America/Puerto_Rico","Rhode Island":TZ_E,"South Carolina":TZ_E,"South Dakota":TZ_C,"Tennessee":TZ_E,"Texas":TZ_C,"U.S. Virgin Islands":"America/St_Thomas","Utah":TZ_M,"Vermont":TZ_E,"Virginia":TZ_E,"Washington":TZ_P,"West Virginia":TZ_E,"Wisconsin":TZ_C,"Wyoming":TZ_M};
+var TZ_UNIT={CACH:TZ_M,NAVA:TZ_M,HUTR:TZ_M}; /* Navajo Nation units keep daylight saving time; the rest of Arizona does not */
+function zoneOf(p){
+  var u=TZ_UNIT[p[0].toUpperCase()];if(u)return u;
+  var s=p[6],x=p[2],y=p[3],z=TZ_STATE[s];if(!z)return null;
+  if(s==="Florida"&&x<-85)return TZ_C;
+  if(s==="Indiana"&&x<-86.5&&(y>40.9||y<38.5))return TZ_C;
+  if(s==="Kentucky"&&x<-85.9)return TZ_C;
+  if(s==="Tennessee"&&x<-85.6)return TZ_C;
+  if(s==="Texas"&&x<-104.5)return TZ_M;
+  if(s==="Nebraska"&&x<-102)return TZ_M;
+  if(s==="South Dakota"&&x<-101)return TZ_M;
+  if(s==="Idaho"&&y>45.4&&x<-115)return TZ_P;
+  return z;
+}
+/* the current date, weekday (0 = Monday) and clock in a time zone; an unknown zone falls back to the visitor's own clock */
+var ZFMT={};
+function nowIn(tz){
+  var d=new Date(),o={iso:"",day:0,clock:""};
+  try{
+    if(!tz)throw 0;
+    var f=ZFMT[tz]||(ZFMT[tz]=new Intl.DateTimeFormat("en-US",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"numeric",minute:"2-digit",timeZoneName:"short"})),q={};
+    f.formatToParts(d).forEach(function(t){q[t.type]=t.value});
+    var wd=DN.indexOf(q.weekday);if(wd<0||!q.year||!q.month||!q.day)throw 0;
+    o.iso=q.year+"-"+q.month+"-"+q.day;o.day=wd;
+    o.clock=q.hour+":"+q.minute+(q.dayPeriod?" "+q.dayPeriod:"")+(q.timeZoneName?" "+q.timeZoneName:"");
+  }catch(e){
+    o.iso=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);o.day=(d.getDay()+6)%7;o.clock="";
+  }
+  return o;
+}
 function dparts(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||"");return m?Date.UTC(+m[1],+m[2]-1,+m[3]):null}
 function fmtD(s,noYear){var t=dparts(s);if(t==null)return esc(s||"");var o={month:"short",day:"numeric",timeZone:"UTC"};if(!noYear)o.year="numeric";return new Date(t).toLocaleDateString("en-US",o)}
 function ageDays(s){var t=dparts(s);if(t==null)return null;var n=new Date();return Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-t)/864e5)}
@@ -486,8 +521,8 @@ function npsUrl(u){return/^https:\/\/([a-z0-9-]+\.)*nps\.gov\//i.test(u||"")?u:"
 /* Returns {sum, secs}: the short summary at the top of the card, and the collapsible detail sections below it. */
 function sec(title,body){return'<details class="sec vi"><summary>'+title+"</summary>"+body+"</details>"}
 /* One line on whether the unit is open today, using only what the snapshot says */
-function openToday(hs,today){
-  var day=DAYS[(new Date().getDay()+6)%7],closed=[],changed=false,vals=[];
+function openToday(hs,today,di){
+  var day=DAYS[di],closed=[],changed=false,vals=[];
   hs.forEach(function(o){
     var v=(o.w||{})[day];
     (o.x||[]).forEach(function(x){if((!x.s||x.s<=today)&&(!x.e||x.e>=today)){if(allClosed(x.w))closed.push(x.n||o.n||"Closure");else if(x.w&&x.w[day])v=x.w[day];changed=true}});
@@ -515,7 +550,7 @@ function visitHtml(code){
   else{snap="NPS data as of "+fmtD(V.asof)+".";stale=false}
   var head='<p class="snap'+(stale?" stale":"")+'">'+snap+"</p>",r=V.parks[code];
   if(!r)return{sum:head+'<p class="na">The NPS has no hours, fee or alert information for this unit in this snapshot.</p>',secs:link};
-  var today=isoToday(),h="",secs="";
+  var loc=nowIn(zoneOf(byCode[code])),today=loc.iso,h="",secs="";
   /* alerts */
   var al=(r.a||[]).slice(),isBad=function(a){return/closure|danger/i.test(a.c||"")};
   al.sort(function(a,b){return isBad(b)-isBad(a)});
@@ -549,7 +584,7 @@ function visitHtml(code){
   h+=fe.length?fl(fe):'<p class="na">The NPS lists no entrance fee for this unit. Many units are free, so confirm on nps.gov.</p>';
   if(ps.length)h+="<h4>Passes</h4>"+fl(ps);
   secs+=sec("Fees and passes",h);
-  var sum=head+'<dl class="kv"><dt>'+(stale?"Hours, per snapshot":"Today")+"</dt><dd>"+esc(openToday(hs,today))+"</dd><dt>Entrance fee</dt><dd>"+feeSummary(fe)+"</dd></dl>";
+  var sum=head+'<dl class="kv"><dt>'+(stale?"Hours, per snapshot":"Today")+"</dt><dd>"+esc(openToday(hs,today,loc.day))+"</dd>"+(loc.clock?"<dt>Local time</dt><dd>"+esc(DN[loc.day]+" "+loc.clock)+"</dd>":"")+"<dt>Entrance fee</dt><dd>"+feeSummary(fe)+"</dd></dl>";
   if(urgent.length)sum+='<ul>'+urgent.slice(0,3).map(function(a){return'<li class="al bad"><span class="cat">'+esc(a.c)+'</span><br><span class="t">'+esc(a.t||"")+"</span></li>"}).join("")+"</ul>"+(urgent.length>3?'<p class="sub">'+(urgent.length-3)+" more under Alerts.</p>":"");
   return{sum:sum,secs:secs+link};
 }

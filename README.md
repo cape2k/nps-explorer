@@ -91,6 +91,7 @@ Parses the embedded data, checks that unit codes agree across parks, trail route
 - Only 5 national trails (California, Santa Fe, Trail of Tears and the two El Caminos) have a route drawn. The rest show as a single pin.
 - Some units have no listed acreage, and some have no boundary polygon or only a partial one. For those the map falls back to an approximate circle based on the listed acreage, or just a pin.
 - The page is a single large file (about 10 MB) and relies on the external services listed above.
+- "Today" on a unit card (hours, closures) is read in the unit's own time zone, which the page works out from the unit's state and map point. A unit that straddles a zone line, or follows its own local clock, may show the neighbouring zone.
 
 ## Data
 
