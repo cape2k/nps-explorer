@@ -85,6 +85,29 @@ def main():
             if c not in cset:
                 bad("visitor info for unknown unit %s" % c)
 
+    css = read_text(os.path.join(a.root, "styles.css")).replace("\r\n", "\n")
+    blocks = [
+        re.search(r"^:root\{(.*?)\n\}", css, re.S | re.M),
+        re.search(r'@media \(prefers-color-scheme:dark\)\{\s*:root:not\(\[data-theme="light"\]\)\{(.*?)\}\s*\}', css, re.S),
+        re.search(r':root\[data-theme="dark"\]\{(.*?)\}', css, re.S),
+    ]
+    if not all(blocks):
+        bad("could not read the light and dark color blocks in styles.css")
+    else:
+        def tokens(m):
+            out = {}
+            for d in m.group(1).split(";"):
+                if ":" in d:
+                    k, v = d.split(":", 1)
+                    out[k.strip()] = v.strip()
+            return out
+        light, auto, forced = (tokens(m) for m in blocks)
+        for k in sorted(set(auto) | set(forced)):
+            if auto.get(k) != forced.get(k):
+                bad("dark colors differ for %s: automatic %r, forced %r (styles.css)" % (k, auto.get(k), forced.get(k)))
+            if k not in light and k != "color-scheme":
+                bad("dark color %s has no light value (styles.css)" % k)
+
     if shutil.which("node"):
         i = html.index("<script>var INLINE=")
         j = html.index("</script>", i)

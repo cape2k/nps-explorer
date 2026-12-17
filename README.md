@@ -69,7 +69,7 @@ Units split across several features are merged, and the report lists any shape w
 python3 check.py
 ```
 
-Parses the embedded data, checks that unit codes agree across parks, trail routes, boundaries and visitor info, and (if Node is installed) checks the page's JavaScript for syntax errors. Run it after updating data.
+Parses the embedded data, checks that unit codes agree across parks, trail routes, boundaries and visitor info, checks that the two dark-theme color blocks in `styles.css` match, and (if Node is installed) checks the page's JavaScript for syntax errors. Run it after updating data.
 
 ## Files
 
