@@ -15,6 +15,22 @@ The primary identifier is the NPS unit code: four capital letters, such as `YOSE
 Public addresses use the lowercase form (`#yose`, `nps.gov/yose/`). Convert only when building or reading a URL.
 `tests/test_identifiers.py` enforces the rules.
 
+## Cross-dataset validation
+`python validate_links.py` checks every relationship joined on the unit code. `check.py` runs it on the page's data.
+It only reports; it never deletes, renames or remaps a record. A code is compared exactly as stored.
+
+| Relationship | Errors (fail the check) | Warnings (need a person) |
+|---|---|---|
+| Boundaries | unknown unit, two per unit, named as another unit | unit has none; map point outside its area |
+| Visitor information, photos | unknown unit, key written twice | unit has none |
+| Visitor centers | unknown unit, same center listed twice under one unit | unit has none; center outside the unit's states |
+| Trails | unknown unit, two routes, route without a `TRL` entry, conflicting trail types | trail unit has no route |
+| Shared features | unknown or missing unit, repeated id, id and `unitCodes` disagree | |
+| `nps-boundary.json`, `routes/` | a route file's own code disagrees with its name | orphaned or differing records |
+
+A visitor center under several units is allowed, and the units may describe it differently.
+Use `--features FILE` to check a new shared feature file, and `--warnings` to list every warning.
+
 ## Open items (not guessed)
 
 These are as of when this file was written.

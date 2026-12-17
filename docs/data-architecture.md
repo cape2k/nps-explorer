@@ -57,4 +57,6 @@ WGS84, longitude then latitude. See `docs/geography.md`. A missing boundary or r
 - `python validate_parks.py` checks every park record against `schema/park.schema.json` (types, ranges, unique codes, states, map points) and lists each problem by record and field. `check.py` runs it. See `docs/park-schema.md`.
 - `python validate_geo.py` checks boundaries, trail routes, shared features and the source files. `check.py` runs it on
   the app data. See `docs/geography.md`.
+- `python validate_links.py` checks that records in different datasets point to the same, existing units. `check.py`
+  runs it. See `docs/identifiers.md`.
 - `python check.py` is a lighter data check. The Monday refresh workflow runs only this, not the tests.

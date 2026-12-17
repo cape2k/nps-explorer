@@ -69,13 +69,15 @@ Units split across several features are merged, and the report lists any shape w
 python3 check.py
 ```
 
-Parses the embedded data, validates every park record against `schema/park.schema.json` (required fields, types, unique codes, `group` values, states and map points; run `python3 validate_parks.py` alone to see just those problems), checks that unit codes agree across parks, trail routes, boundaries and visitor info, checks that the two dark-theme color blocks in `styles.css` match, and (if Node is installed) checks the page's JavaScript for syntax errors. Run it after updating data.
+Parses the embedded data, validates every park record against `schema/park.schema.json` (required fields, types, unique codes, `group` values, states and map points; run `python3 validate_parks.py` alone to see just those problems), checks that boundaries, visitor information, visitor centers, trails and shared features point to real units, checks that the two dark-theme color blocks in `styles.css` match, and (if Node is installed) checks the page's JavaScript for syntax errors. Run it after updating data.
 
 It also validates the geographic data the app uses (boundaries, trail routes and shared features). To include the source files (`nps-boundary.json`, `routes/`) run:
 
 ```
 python3 validate_geo.py               # add --warnings to list every warning
 ```
+
+`python3 validate_links.py` lists the unmatched and doubtful records between datasets (units without a boundary, source records with no unit, and so on). It never changes data. See `docs/identifiers.md`.
 
 Check a new download before importing it with `python3 validate_geo.py --as trail-source FILE` (or `boundary-source`). See `docs/geography.md`.
 
@@ -96,6 +98,7 @@ For a quick syntax-only check of the page's JavaScript (`app.js` and the scripts
 | `check.py` | Sanity-checks the embedded data and page script |
 | `validate_parks.py` | Validates park records against `schema/park.schema.json` (run by `check.py`) |
 | `validate_geo.py` | Validates boundaries, trail routes and shared features (run by `check.py`) |
+| `validate_links.py` | Checks that the datasets agree about units (run by `check.py`) |
 | `check-js.mjs` | Syntax-checks `app.js` and the scripts in `index.html` (`node check-js.mjs`) |
 | `inline_data.py` | Shared helper that replaces one entry of the embedded data block |
 
