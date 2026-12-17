@@ -171,3 +171,14 @@ def test_slash_focuses_search(open_app):
     expect(page.locator("#q")).to_have_value("")
     page.keyboard.press("/")
     expect(page.locator("#q")).to_have_value("/")
+
+
+def test_theme_button_sets_browser_bar_color(open_app):
+    page = open_app()
+    colors = "[...document.querySelectorAll('meta[name=theme-color]')].map(m => m.content)"
+    page.click("#thm")
+    assert page.evaluate(colors) == ["#3a2a1d", "#3a2a1d"]
+    page.click("#thm")
+    assert page.evaluate(colors) == ["#241a12", "#241a12"]
+    page.click("#thm")
+    assert page.evaluate(colors) == ["#3a2a1d", "#241a12"]

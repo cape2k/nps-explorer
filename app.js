@@ -946,5 +946,9 @@ fetchLocal("parks.json").then(json).then(function(d){
 
 (function(){var b=document.getElementById("thm"),t=document.getElementById("thmt"),r=document.documentElement,M=["auto","light","dark"],N=["Auto","Light","Dark"],i=0;
 try{var v=localStorage.getItem("fap-theme");if(v&&M.indexOf(v)>-1)i=M.indexOf(v)}catch(e){}
-function ap(){if(M[i]==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",M[i]);t.textContent=N[i];b.setAttribute("aria-label","Theme: "+N[i]+". Press to change.")}
+function ap(){if(M[i]==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",M[i]);t.textContent=N[i];
+  /* the browser bar follows the theme button; Auto goes back to each tag's own color scheme */
+  document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){
+    var dark=M[i]==="dark"||(M[i]==="auto"&&/dark/.test(m.media));m.content=dark?"#241a12":"#3a2a1d";
+  });b.setAttribute("aria-label","Theme: "+N[i]+". Press to change.")}
 ap();b.addEventListener("click",function(){i=(i+1)%3;ap();try{localStorage.setItem("fap-theme",M[i])}catch(e){}})})();
