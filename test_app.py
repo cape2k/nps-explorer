@@ -155,3 +155,10 @@ def test_directions_link(open_app):
     link = page.locator("#card a.dir")
     expect(link).to_have_attribute("href", re.compile(r"google\.com/maps/dir/\?api=1&destination=-?[\d.]+,-?[\d.]+$"))
     expect(open_app("#cali").locator("#card a.dir")).to_have_count(0)
+
+
+def test_tab_title_follows_card(open_app):
+    page = open_app("#yose")
+    expect(page).to_have_title("Yosemite National Park | Find a park")
+    page.click("#back")
+    expect(page).to_have_title("Find a park")
