@@ -912,6 +912,12 @@ function ui(){
     writeUrl();
   };
   window.addEventListener("popstate",syncFromUrl);window.addEventListener("hashchange",syncFromUrl);
+  /* "/" jumps to search, unless the visitor is typing somewhere or using a browser shortcut */
+  document.addEventListener("keydown",function(e){
+    if(e.key!=="/"||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+    var t=e.target;if(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
+    e.preventDefault();$("q").focus();$("q").select();
+  });
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!e.defaultPrevented&&!e.isComposing&&state.sel&&ready)closeSel()});
   matchMedia("(prefers-color-scheme:dark)").addEventListener("change",function(){setTimeout(applyTheme,0)});
   readUrl();

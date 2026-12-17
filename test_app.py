@@ -162,3 +162,12 @@ def test_tab_title_follows_card(open_app):
     expect(page).to_have_title("Yosemite National Park | Find a park")
     page.click("#back")
     expect(page).to_have_title("Find a park")
+
+
+def test_slash_focuses_search(open_app):
+    page = open_app()
+    page.keyboard.press("/")
+    expect(page.locator("#q")).to_be_focused()
+    expect(page.locator("#q")).to_have_value("")
+    page.keyboard.press("/")
+    expect(page.locator("#q")).to_have_value("/")

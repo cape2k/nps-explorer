@@ -332,3 +332,8 @@ aside.viewing .tools>:not(.sbox){display:none}
 .cardacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .cardacts>*,.cardacts .copy{margin:0;min-height:42px}
 .cardacts .dir{display:inline-flex;align-items:center;padding-inline:16px;text-decoration:none}
+
+/* "/" shortcut hint in the search box, desktop only */
+.sbox kbd{position:absolute;right:10px;top:11px;padding:0 7px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:.8rem;color:var(--muted);pointer-events:none}
+.sbox input:focus~kbd,.sbox input:not(:placeholder-shown)~kbd{display:none}
+@media (max-width:760px){.sbox kbd{display:none}}
