@@ -121,6 +121,7 @@ input[type=search]{padding-left:36px}
 .chk{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--muted)}
 .chk input{width:18px;height:18px;accent-color:var(--green)}
 .count{padding-block:8px;font-size:.85rem;color:var(--muted);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .list{flex:1;min-height:0;overflow:auto;margin:0;padding:0;list-style:none}
 .list li{border-bottom:1px solid var(--line)}
 .list button{all:unset;box-sizing:border-box;display:flex;gap:10px;width:100%;padding:10px 16px 10px max(16px,env(safe-area-inset-left,0px));cursor:pointer}

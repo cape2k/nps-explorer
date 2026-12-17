@@ -274,12 +274,38 @@ function inView(){
   var b=map.getBounds();return P.filter(function(p){if(!pass(p))return false;var t=TB[p[0]];if(t)return t[0][0]<=b.getEast()&&t[1][0]>=b.getWest()&&t[0][1]<=b.getNorth()&&t[1][1]>=b.getSouth();return p[2]>=b.getWest()&&p[2]<=b.getEast()&&p[3]>=b.getSouth()&&p[3]<=b.getNorth()})
 }
 function dotSvg(g){return shapeSvg(g,16).replace('class="shp"','class="dot"')}
+/* ---------- result count for screen readers ---------- */
+/* #cnt is not a live region: the count changes on every pan, so announcing it directly would be constant chatter.
+   A visually hidden live region is updated instead, once the map has stopped moving and the text has stopped changing.
+   The first settled count (page load) is remembered silently, and nothing is announced while a park card hides the list. */
+var liveEl=null,liveTimer=0,liveLast=null;
+function liveRegion(){
+  if(!liveEl){
+    liveEl=document.createElement("div");liveEl.id="liveCount";liveEl.className="sr";
+    liveEl.setAttribute("role","status");liveEl.setAttribute("aria-live","polite");liveEl.setAttribute("aria-atomic","true");
+    document.body.appendChild(liveEl);
+  }
+  return liveEl;
+}
+function queueCountAnnounce(){
+  liveRegion();
+  clearTimeout(liveTimer);
+  liveTimer=setTimeout(function settle(){
+    if(!ready||$("listView").style.display==="none")return;
+    if(map.isMoving()||map.isZooming()){liveTimer=setTimeout(settle,400);return}
+    var t=$("cnt").textContent+" "+$("cntNote").textContent.replace(/\s*\u00b7\s*/g,", ");
+    if(t===liveLast)return;
+    var first=liveLast===null;liveLast=t;
+    if(!first)liveEl.textContent=t;
+  },700);
+}
 function refreshList(){
   if(!P.length)return;
   writeUrl();
   $("cntNote").textContent=(ready?"in this map view":"loading map…")+(SORTNOTE[state.sort]||"");
   var v=inView().sort(sorter());
   $("cnt").textContent=fmt(v.length)+(v.length===1?" unit":" units");
+  queueCountAnnounce();
   var ul=$("list");
   syncClear();if(!v.length){ul.innerHTML=emptyHtml();return}
   ul.innerHTML=v.slice(0,80).map(function(p){
