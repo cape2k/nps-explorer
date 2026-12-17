@@ -122,3 +122,20 @@ def test_phone_layout(open_app):
     page.press("#q", "Enter")
     expect(page.locator("#card h2")).to_have_text("Acadia National Park")
     assert page.evaluate("document.documentElement.scrollWidth") <= PHONE["width"]
+
+
+def test_closed_today_tag_and_filter(browser):
+    html = Path(__file__).resolve().parent.parent.joinpath("index.html").read_text(encoding="utf-8")
+    asof = re.search(r'"asof":\s*"(\d{4}-\d{2}-\d{2})"', html).group(1)
+    context = browser.new_context(viewport=DESKTOP)
+    page = context.new_page()
+    page.clock.set_fixed_time(asof + "T18:00:00Z")
+    page.route(re.compile(r"^https?:"), route)
+    page.goto(PAGE)
+    page.wait_for_function("location.search.includes('map=')", timeout=60_000)
+    page.click("#openChip")
+    expect(page).to_have_url(re.compile("open=1"))
+    expect(page.locator("#list")).not_to_contain_text("Closed today")
+    page.click("#clearFilters")
+    expect(page.locator("#openChip")).to_have_attribute("aria-pressed", "false")
+    context.close()

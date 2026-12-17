@@ -314,3 +314,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
 /* while a park card is open, the filters make way for it: search stays on desktop, nothing on phones */
 aside.viewing .tools>:not(.sbox){display:none}
 @media (max-width:760px){aside.viewing .tools{display:none}}
+
+/* status tags in the park list */
+.tag{display:inline-block;margin-top:4px;padding:1px 7px;border:1px solid currentColor;border-radius:3px;font-size:.78rem;font-weight:600;color:var(--bad)}
+.tag.old{font-weight:400;color:var(--muted)}
+.chip:disabled{opacity:.5;cursor:not-allowed}

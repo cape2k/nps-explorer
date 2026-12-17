@@ -6,7 +6,7 @@ var TRL={"iafl":5.5,"appa":5,"iatr":6.8,"natt":7,"neen":7.5,"noco":4.8,"pohe":6.
 var DR=/\b(National (?:Historical Park and (?:Ecological )?Preserve|Historical Park|Historic Site|Military Park|Battlefield Park|Battlefield Site|Battlefield|Recreation Area|Park & Preserve|Monument & Preserve|Monument|Memorial Parkway|Memorial|Seashore|Lakeshore|Preserve|Scenic Riverways|Scenic Riverway|Scenic River|Wild and Scenic River|River & Recreation Area|Recreational River|River|Reserve|Historical Reserve|Historic Area|Park))$/;function desig(p){var m=DR.exec(p[1]);return m?m[1]:""}
 function kind(p){var c=p[0].toLowerCase();return TRL[c]?(NST[c]?"National Scenic Trail":NGT[c]?"National Geologic Trail":"National Historic Trail"):(desig(p)||SHORT[p[5]])}
 var P=[],VC={},INFO={},SB={},GEO=null,NE=null,PB={},byCode={};
-var state={q:"",groups:{},st:"",trails:false,sel:null,vcAll:false,sort:"name",prevSort:"name",loc:null,locBusy:false,routes:true,hid:{}};
+var state={q:"",groups:{},st:"",trails:false,hideClosed:false,sel:null,vcAll:false,sort:"name",prevSort:"name",loc:null,locBusy:false,routes:true,hid:{}};
 var $=function(i){return document.getElementById(i)};
 var reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
 var PINIDS=["pins0","pins1","pins2","pins3","pins4"];var map,popup,vcMarkers=[],vcHandlers=false,stMarkers=[],ready=false,LBL={};
@@ -43,7 +43,21 @@ var VCST=/\s*(?:[-\u2013\u2014:,]\s*)?\(?\s*(temporarily closed|closed(?: until 
 function vcName(v){var n=v[0],m=VCST.exec(n);if(!m||m.index<3)return[n,"",""];var st=m[1].toLowerCase();return[n.slice(0,m.index),st.charAt(0).toUpperCase()+st.slice(1),n.slice(m.index).replace(/^[\s\-\u2013\u2014:,]+/,"").replace(/^\((.*)\)$/,"$1")]}
 function vcLabel(v){var x=vcName(v);return esc(x[0])+(x[1]?' <span class="vctag" title="'+esc(x[2])+'">'+esc(x[1])+"</span>":"")}
 function shortName(n){var t=n.replace(/\s+National\s.*$/,"").replace(/\s+(Memorial|Battlefield|Historic|Monument|Preserve|Parkway|Recreation).*$/,"");return t.length>=5?t:n}
+/* Today's status from the NPS snapshot. A snapshot over a week old can't say what is open today. */
+function snapStale(){var V=INLINE["visit.json"],a=V?ageDays(V.asof):null;return a==null||a>7}
+function statusOf(p){
+  var V=INLINE["visit.json"],r=V&&V.parks&&V.parks[p[0]];
+  if(!r)return null;
+  if(openToday(r.h||[],nowIn(zoneOf(p)).iso,nowIn(zoneOf(p)).day)==="Closed")return"closed";
+  return(r.a||[]).some(function(a){return/closure/i.test(a.c||"")})?"alert":null;
+}
+function statusTag(p){
+  var s=statusOf(p);if(!s)return"";
+  var old=snapStale(),when=old?" (as of "+fmtD(INLINE["visit.json"].asof,true)+")":"";
+  return'<br><span class="tag'+(old?" old":"")+'">'+(s==="closed"?(old?"Closed":"Closed today"):"Closure alert")+when+"</span>";
+}
 function pass(p){
+  if(state.hideClosed&&statusOf(p)==="closed")return false;
   if(state.st&&!inState(p,state.st))return false;
   
   var any=false;for(var g in state.groups){if(state.groups[g])any=true}
@@ -309,7 +323,7 @@ function refreshList(){
   var ul=$("list");
   syncClear();if(!v.length){ul.innerHTML=emptyHtml();return}
   ul.innerHTML=v.slice(0,80).map(function(p){
-    return'<li><button data-c="'+p[0]+'">'+dotSvg(p[5])+'<span><span class="nm">'+esc(p[1])+'</span><br><span class="meta"><b class="k">'+esc(kind(p))+'</b><br>'+esc(stl(p))+(p[4]!=null?" · "+acres(p[4]):"")+(state.loc&&DIST[p[0]]!=null?' · <span class="dist">'+fmtMi(DIST[p[0]])+' away</span>':"")+'</span></span></button></li>'}).join("")+
+    return'<li><button data-c="'+p[0]+'">'+dotSvg(p[5])+'<span><span class="nm">'+esc(p[1])+'</span><br><span class="meta"><b class="k">'+esc(kind(p))+'</b><br>'+esc(stl(p))+(p[4]!=null?" · "+acres(p[4]):"")+(state.loc&&DIST[p[0]]!=null?' · <span class="dist">'+fmtMi(DIST[p[0]])+' away</span>':"")+statusTag(p)+'</span></span></button></li>'}).join("")+
     (v.length>80?'<li class="empty">Zoom in to see the other '+(v.length-80)+" units.</li>":"");
 }
 /* ---------- shareable URL ---------- */
@@ -321,6 +335,7 @@ function writeUrl(){
   if(t.length)q.push("type="+t.join(","));
   if(state.st)q.push("state="+encodeURIComponent(state.st).replace(/%20/g,"+"));
   if(state.trails)q.push("trails=1");
+  if(state.hideClosed)q.push("open=1");
   if(state.vcAll)q.push("vc=1");
   if(state.sort==="acres-desc"||state.sort==="acres-asc")q.push("sort="+state.sort);
   q.push("map="+map.getZoom().toFixed(2)+"/"+c.lat.toFixed(4)+"/"+c.lng.toFixed(4));
@@ -331,6 +346,7 @@ function readUrl(){
   (q.get("type")||"").split(",").forEach(function(n){var i=TYPES.indexOf(n);if(i<0)return;state.groups[i]=true;$("chips").querySelector('[data-g="'+i+'"]').setAttribute("aria-pressed","true")});
   var st=q.get("state");if(st&&[].some.call($("st").options,function(o){return o.value===st})){state.st=st;$("st").value=st}
   if(q.get("trails")==="1"){state.trails=true;$("trailChip").setAttribute("aria-pressed","true")}
+  if(q.get("open")==="1"&&!snapStale()){state.hideClosed=true;$("openChip").setAttribute("aria-pressed","true")}
   var s=q.get("sort");if(s==="acres-desc"||s==="acres-asc"){state.sort=s;$("sort").value=s}
   var m=(q.get("map")||"").split("/").map(parseFloat);
   urlView={vc:q.get("vc")==="1",map:m.length===3&&m.every(isFinite)&&Math.abs(m[1])<=90?{zoom:m[0],center:[m[2],m[1]]}:null};
@@ -615,10 +631,10 @@ function visitHtml(code){
   return{sum:sum,secs:secs+link};
 }
 /* ---------- clear filters ---------- */
-function activeFilters(){var n=0;for(var g in state.groups){if(state.groups[g])n++}return n+(state.st?1:0)+(state.trails?1:0)+(state.vcAll?1:0)}
+function activeFilters(){var n=0;for(var g in state.groups){if(state.groups[g])n++}return n+(state.st?1:0)+(state.trails?1:0)+(state.vcAll?1:0)+(state.hideClosed?1:0)}
 function describeFilters(){
   var out=[];Object.keys(state.groups).filter(function(g){return state.groups[g]}).sort().forEach(function(g){out.push(SHORT[g])});
-  if(state.trails)out.push("Trails");if(state.st)out.push(state.st);return out.join(" + ");
+  if(state.trails)out.push("Trails");if(state.hideClosed)out.push("Hide closed");if(state.st)out.push(state.st);return out.join(" + ");
 }
 function syncClear(){
   var n=activeFilters(),b=$("fbar");if(!b)return;
@@ -627,12 +643,13 @@ function syncClear(){
 }
 /* the empty message depends on why the list is empty: nothing matches anywhere, or matches exist but are off-screen */
 function emptyHtml(){
-  var total=P.filter(pass).length,btn=filtering()?'<button type="button" class="clr" data-clear="1">Clear filters</button>':"";
+  var total=P.filter(pass).length,btn=activeFilters()?'<button type="button" class="clr" data-clear="1">Clear filters</button>':"";
   if(!total)return'<li class="empty"><p>No units match '+esc(describeFilters())+'.</p><p>Remove a filter, or clear them all to see every unit.</p>'+btn+'</li>';
   return'<li class="empty"><p>No matching units in this map view.</p><p>Zoom out or move the map'+(filtering()?", or clear the filters":"")+'.</p>'+btn+'</li>';
 }
 function clearFilters(){
-  state.groups={};state.st="";state.trails=false;
+  state.groups={};state.st="";state.trails=false;state.hideClosed=false;
+  $("openChip").setAttribute("aria-pressed","false");
   $("chips").querySelectorAll(".chip").forEach(function(b){b.setAttribute("aria-pressed","false")});
   $("trailChip").setAttribute("aria-pressed","false");
   $("st").value="";
@@ -802,7 +819,7 @@ function showAc(){
   var q=$("q").value.trim().toLowerCase(),ul=$("ac");
   if(!q){ul.hidden=true;$("q").setAttribute("aria-expanded","false");$("q").removeAttribute("aria-activedescendant");return}
   acItems=search(q,P.filter(pass)).slice(0,8);
-  acIdx=acItems.length?0:-1;var hidden=!acItems.length&&filtering()&&search(q,P).length>0;
+  acIdx=acItems.length?0:-1;var hidden=!acItems.length&&activeFilters()&&search(q,P).length>0;
   ul.innerHTML=acItems.length?acItems.map(function(p,i){return'<li role="option" id="ao'+i+'" data-i="'+i+'" aria-selected="'+(i===0)+'">'+esc(p[1])+"<small>"+esc(kind(p))+" · "+esc(stl(p))+"</small></li>"}).join(""):'<li role="option" aria-selected="false">'+(hidden?"No matches with the current filters. Clear filters to search all units.":"No matching units")+'</li>';
   ul.hidden=false;$("q").setAttribute("aria-expanded","true");
   if(acItems.length)$("q").setAttribute("aria-activedescendant","ao0");else $("q").removeAttribute("aria-activedescendant");
@@ -832,6 +849,8 @@ function ui(){
   $("legend").innerHTML="<b>Map key</b><div>"+shapeSvg(0,18)+"National Park Service unit<em>"+P.length+"</em></div>"+'<div><span class="lg-v"></span>Visitor center</div><div><span class="lg-p"></span>Unit boundary</div>';
   $("chips").innerHTML=SHORT.map(function(s,i){return'<button class="chip" data-g="'+i+'" aria-pressed="false">'+s+"</button>"}).join("");
   $("chips").onclick=function(e){var b=e.target.closest(".chip");if(!b)return;var g=+b.dataset.g;state.groups[g]=!state.groups[g];b.setAttribute("aria-pressed",!!state.groups[g]);applyFilters(false)};
+  if(snapStale()){$("openChip").disabled=true;$("openChip").title="The NPS data is more than a week old"}
+  $("openChip").onclick=function(){state.hideClosed=!state.hideClosed;this.setAttribute("aria-pressed",state.hideClosed);applyFilters(false)};
   $("trailChip").onclick=function(){state.trails=!state.trails;this.setAttribute("aria-pressed",state.trails);applyFilters(false)};
   var sts={};P.forEach(function(p){sts[p[6]]=1});
   $("st").insertAdjacentHTML("beforeend",Object.keys(sts).sort().map(function(s){return'<option value="'+esc(s)+'">'+esc(s)+"</option>"}).join(""));
