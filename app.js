@@ -1,10 +1,10 @@
 (function(){
 var GN=["National parks","Monuments and memorials","Historic sites and battlefields","Recreation areas, shores and rivers","Other units"];
 var SHORT=["National parks","Monuments","Historic sites","Recreation areas","Other"];
-var NST={appa:1,iatr:1,natt:1,neen:1,noco:1,pohe:1},NGT={iafl:1},ZM={para:8.5,aleu:6,vicr:9.5,amme:11};
-var TRL={"iafl":5.5,"appa":5,"iatr":6.8,"natt":7,"neen":7.5,"noco":4.8,"pohe":6.5,"alka": 8.5, "buov": 5.5, "cali": 5, "cajo": 6.3, "elca": 6.5, "elte": 5.8, "juba": 6.3, "lecl": 4.8, "mopi": 5.5, "olsp": 5.3, "oreg": 5, "ovvi": 7, "poex": 5, "safe": 5.5, "semo": 9, "stsp": 7.5, "trte": 5.2, "waro": 5.8},TRLBL={"iafl":"Ice Age Floods Trail","amme":"American Memorial Park","cibs":"Carlisle Indian School","dsds":"Desert Storm Memorial","loea":"Tenement Museum","aleu":"Aleutian WWII","appa":"Appalachian Trail","iatr":"Ice Age Trail","natt":"Natchez Trace Trail","neen":"New England Trail","noco":"North Country Trail","pohe":"Potomac Heritage Trail","alka": "Ala Kahakai Trail", "buov": "Butterfield Overland Trail", "cali": "California Trail", "cajo": "Captain John Smith Trail", "elca": "Camino Real de Tierra Adentro", "elte": "Camino Real de los Tejas", "juba": "Anza Trail", "lecl": "Lewis & Clark Trail", "mopi": "Mormon Pioneer Trail", "olsp": "Old Spanish Trail", "oreg": "Oregon Trail", "ovvi": "Overmountain Victory Trail", "poex": "Pony Express Trail", "safe": "Santa Fe Trail", "semo": "Selma to Montgomery Trail", "stsp": "Star-Spangled Banner Trail", "trte": "Trail of Tears", "waro": "Washington-Rochambeau Route"};
+var NST={APPA:1,IATR:1,NATT:1,NEEN:1,NOCO:1,POHE:1},NGT={IAFL:1},ZM={PARA:8.5,ALEU:6,VICR:9.5,AMME:11};
+var TRL={"IAFL":5.5,"APPA":5,"IATR":6.8,"NATT":7,"NEEN":7.5,"NOCO":4.8,"POHE":6.5,"ALKA": 8.5, "BUOV": 5.5, "CALI": 5, "CAJO": 6.3, "ELCA": 6.5, "ELTE": 5.8, "JUBA": 6.3, "LECL": 4.8, "MOPI": 5.5, "OLSP": 5.3, "OREG": 5, "OVVI": 7, "POEX": 5, "SAFE": 5.5, "SEMO": 9, "STSP": 7.5, "TRTE": 5.2, "WARO": 5.8},TRLBL={"IAFL":"Ice Age Floods Trail","AMME":"American Memorial Park","CIBS":"Carlisle Indian School","DSDS":"Desert Storm Memorial","LOEA":"Tenement Museum","ALEU":"Aleutian WWII","APPA":"Appalachian Trail","IATR":"Ice Age Trail","NATT":"Natchez Trace Trail","NEEN":"New England Trail","NOCO":"North Country Trail","POHE":"Potomac Heritage Trail","ALKA": "Ala Kahakai Trail", "BUOV": "Butterfield Overland Trail", "CALI": "California Trail", "CAJO": "Captain John Smith Trail", "ELCA": "Camino Real de Tierra Adentro", "ELTE": "Camino Real de los Tejas", "JUBA": "Anza Trail", "LECL": "Lewis & Clark Trail", "MOPI": "Mormon Pioneer Trail", "OLSP": "Old Spanish Trail", "OREG": "Oregon Trail", "OVVI": "Overmountain Victory Trail", "POEX": "Pony Express Trail", "SAFE": "Santa Fe Trail", "SEMO": "Selma to Montgomery Trail", "STSP": "Star-Spangled Banner Trail", "TRTE": "Trail of Tears", "WARO": "Washington-Rochambeau Route"};
 var DR=/\b(National (?:Historical Park and (?:Ecological )?Preserve|Historical Park|Historic Site|Military Park|Battlefield Park|Battlefield Site|Battlefield|Recreation Area|Park & Preserve|Monument & Preserve|Monument|Memorial Parkway|Memorial|Seashore|Lakeshore|Preserve|Scenic Riverways|Scenic Riverway|Scenic River|Wild and Scenic River|River & Recreation Area|Recreational River|River|Reserve|Historical Reserve|Historic Area|Park))$/;function desig(p){var m=DR.exec(p[1]);return m?m[1]:""}
-function kind(p){var c=p[0].toLowerCase();return TRL[c]?(NST[c]?"National Scenic Trail":NGT[c]?"National Geologic Trail":"National Historic Trail"):(desig(p)||SHORT[p[5]])}
+function kind(p){var c=p[0];return TRL[c]?(NST[c]?"National Scenic Trail":NGT[c]?"National Geologic Trail":"National Historic Trail"):(desig(p)||SHORT[p[5]])}
 var P=[],VC={},INFO={},SB={},GEO=null,NE=null,PB={},byCode={};
 var state={q:"",groups:{},st:"",trails:false,hideClosed:false,sel:null,vcAll:false,sort:"name",prevSort:"name",loc:null,locBusy:false,routes:true,hid:{}};
 var $=function(i){return document.getElementById(i)};
@@ -62,7 +62,7 @@ function pass(p){
   
   var any=false;for(var g in state.groups){if(state.groups[g])any=true}
   /* designation chips pick regular units, the Trails toggle picks trails; when both are used they add together */
-  var tr=!!TRL[p[0].toLowerCase()];
+  var tr=!!TRL[p[0]];
   if(any||state.trails){if(tr?!state.trails:!(any&&state.groups[p[5]]))return false}
   return true;
 }
@@ -70,8 +70,8 @@ function pass(p){
 var TIER={},/* tier 0 (national parks) always shows; tiers 1-4 appear at these map zoom levels */
 TMIN=[0,4,5,6,7],TN=5;
 function computeTiers(){
-  var rest=P.filter(function(p){return p[5]!==0&&!TRL[p[0].toLowerCase()]}).sort(function(a,b){return (b[4]||0)-(a[4]||0)});
-  P.forEach(function(p){if(p[5]===0)TIER[p[0]]=0;else if(TRL[p[0].toLowerCase()])TIER[p[0]]=1});
+  var rest=P.filter(function(p){return p[5]!==0&&!TRL[p[0]]}).sort(function(a,b){return (b[4]||0)-(a[4]||0)});
+  P.forEach(function(p){if(p[5]===0)TIER[p[0]]=0;else if(TRL[p[0]])TIER[p[0]]=1});
   rest.forEach(function(p,i){TIER[p[0]]=i<45?1:i<110?2:i<200?3:4});
 }
 function filtering(){return !!(state.st||state.trails||Object.keys(state.groups).some(function(g){return state.groups[g]}))}
@@ -488,7 +488,7 @@ function initTrails(){
   var by={};
   TG.features.forEach(function(f){
     var g=f.geometry,c=f.properties&&String(f.properties.c||"").toUpperCase();
-    if(!g||!byCode[c]||!TRL[c.toLowerCase()]||(g.type!=="LineString"&&g.type!=="MultiLineString"))return;
+    if(!g||!byCode[c]||!TRL[c]||(g.type!=="LineString"&&g.type!=="MultiLineString"))return;
     (by[c]=by[c]||[]).push(g);
   });
   var codes=Object.keys(by);if(!codes.length){TG=null;return}
@@ -503,7 +503,7 @@ function initTrails(){
   /* colours cycle west to east, so trails that sit next to each other on the map get different colours */
   codes.sort(function(a,b){return cx[a]-cx[b]});
   codes.forEach(function(c,i){
-    var cl=c.toLowerCase(),k=NST[cl]?"s":NGT[cl]?"g":"h";
+    var k=NST[c]?"s":NGT[c]?"g":"h";
     by[c].forEach(function(g){TF.push({type:"Feature",properties:{c:c,i:i%10,k:k,n:LBL[c]||byCode[c][1]},geometry:g})});
   });
   $("trRow").hidden=false;
@@ -781,7 +781,7 @@ function shareUnit(btn,p){
 }
 /* Directions go to the first visitor center not marked closed, else the park's map point. Trails have no single destination. */
 function directionsLink(p,vcs){
-  if(TRL[p[0].toLowerCase()])return"";
+  if(TRL[p[0]])return"";
   var v=vcs.filter(function(x){return!vcName(x)[1]})[0],ll=v?v[2]+","+v[1]:p[3]+","+p[2];
   return'<a class="chip dir" href="https://www.google.com/maps/dir/?api=1&amp;destination='+ll+'" target="_blank" rel="noopener">Get directions<span class=sr> (opens in a new tab)</span></a>';
 }
@@ -792,7 +792,7 @@ function select(code,fly,fromUrl){
   if(TB[code]&&state.hid[code]){delete state.hid[code];syncTrails()}
   trailSel(TB[code]?code:null);
   popup.remove();
-  var poly=PB[code],ac=p[4]||0,z=TRL[code.toLowerCase()]||ZM[code.toLowerCase()]||(ac>1e6?6.2:ac>2e5?7.2:ac>2e4?8.6:ac>1e3?9.5:ac>60?11.5:13);z=Math.max(z,TMIN[tierOf(p)]);
+  var poly=PB[code],ac=p[4]||0,z=TRL[code]||ZM[code]||(ac>1e6?6.2:ac>2e5?7.2:ac>2e4?8.6:ac>1e3?9.5:ac>60?11.5:13);z=Math.max(z,TMIN[tierOf(p)]);
   map.getSource("sel").setData({type:"FeatureCollection",features:TB[code]?[]:[{type:"Feature",properties:{},geometry:{type:"Point",coordinates:[p[2],p[3]]}}]});
   map.getSource("extent").setData({type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[circle(p[2],p[3],Math.max(ac,1),72)]}}].slice(0,ac&&!poly?1:0)});
   vcMarkers.forEach(function(m){m.remove()});vcMarkers=[];
@@ -811,14 +811,14 @@ function select(code,fly,fromUrl){
   }
   var c=$("card"),vi=visitHtml(code);
   c.innerHTML='<button class="back" id="back">&larr; Back to list</button>'+
-   leadOpen(code)+'<div class="plate"><div class="des">'+shapeSvg(p[5],16)+"<span>"+esc(TRL[code.toLowerCase()]?(NST[code.toLowerCase()]?"National Scenic Trail":NGT[code.toLowerCase()]?"National Geologic Trail":"National Historic Trail"):(desig(p)||GN[p[5]]))+"</span></div><h2>"+esc(p[1])+"</h2></div>"+leadClose(code)+
-    '<section class="vi" aria-label="Visit summary">'+vi.sum+'</section>'+'<dl class="kv"><dt>Location</dt><dd>'+esc(stl(p))+'</dd>'+(p[4]==null&&TRL[code.toLowerCase()]?'':'<dt>Area</dt><dd>'+acres(p[4])+'</dd>')+(TB[code]?'<dt>Route length</dt><dd>about '+fmt(Math.round(TLEN[code]/10)*10)+' miles</dd>':'')+'<dt>Code</dt><dd>'+p[0]+'</dd></dl>'+
+   leadOpen(code)+'<div class="plate"><div class="des">'+shapeSvg(p[5],16)+"<span>"+esc(TRL[code]?(NST[code]?"National Scenic Trail":NGT[code]?"National Geologic Trail":"National Historic Trail"):(desig(p)||GN[p[5]]))+"</span></div><h2>"+esc(p[1])+"</h2></div>"+leadClose(code)+
+    '<section class="vi" aria-label="Visit summary">'+vi.sum+'</section>'+'<dl class="kv"><dt>Location</dt><dd>'+esc(stl(p))+'</dd>'+(p[4]==null&&TRL[code]?'':'<dt>Area</dt><dd>'+acres(p[4])+'</dd>')+(TB[code]?'<dt>Route length</dt><dd>about '+fmt(Math.round(TLEN[code]/10)*10)+' miles</dd>':'')+'<dt>Code</dt><dd>'+p[0]+'</dd></dl>'+
     '<div class="cardacts"><a class="btn" href="https://www.nps.gov/'+p[0].toLowerCase()+'/index.htm" target="_blank" rel="noopener">Plan your visit<span class=sr> (opens in a new tab)</span></a>'+
     '<button type="button" class="chip copy" id="copyLink">Copy link</button>'+
     directionsLink(p,vcs)+'</div>'+
    (INFO[code]&&INFO[code][0]?'<p class="desc">'+esc(INFO[code][0])+'</p>':'')+
     (vcs.length?sec("Visitor centers ("+vcs.length+")",'<ul class="vcl">'+vcs.map(function(v,i){return'<li><button data-v="'+i+'"><i></i><span>'+vcLabel(v)+(v[3]?'<br><span class="meta">'+esc(v[3])+(v[5]?" · Passport stamp":"")+"</span>":(v[5]?'<br><span class="meta">Passport stamp</span>':""))+"</span></button>"+vcDetail(v)+"</li>"}).join("")+"</ul>"):'<p class="note">No visitor center locations are listed for this unit.</p>')+
-   (TB[code]?'<p class="note">The colored line is this trail\'s designated route from NPS data, simplified for the web, so it is approximate. The trail crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p><button type="button" class="chip" id="trToggle" aria-pressed="true">Show route on map</button>':TRL[code.toLowerCase()]?'<p class="note">This pin marks one representative point on a long trail, not its start or end. The route crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p>':poly?'<p class="note">The green outline is the NPS boundary, simplified for the web. It is not a legal survey.</p>':ac?'<p class="note">The dashed green circle shows this unit\'s area to scale. It is not the legal boundary.</p>':'')+vi.secs;
+   (TB[code]?'<p class="note">The colored line is this trail\'s designated route from NPS data, simplified for the web, so it is approximate. The trail crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p><button type="button" class="chip" id="trToggle" aria-pressed="true">Show route on map</button>':TRL[code]?'<p class="note">This pin marks one representative point on a long trail, not its start or end. The route crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p>':poly?'<p class="note">The green outline is the NPS boundary, simplified for the web. It is not a legal survey.</p>':ac?'<p class="note">The dashed green circle shows this unit\'s area to scale. It is not the legal boundary.</p>':'')+vi.secs;
   if(mob()&&$("sheet").dataset.sheet==="min")sheet("mid");
   document.title=p[1]+" | Find a park";
   c.hidden=false;$("listView").style.display="none";$("sheet").classList.add("viewing");c.scrollTop=0;
@@ -965,7 +965,7 @@ fetchLocal("parks.json").then(json).then(function(d){
   P=d.parks;VC=d.vc;INFO=d.info||{};SB=d.sb;computeTiers();
   P.forEach(function(p){byCode[p[0]]=p});
   var seen={};P.forEach(function(p){var k=shortName(p[1]);seen[k]=(seen[k]||0)+1});
-  P.forEach(function(p){var k=shortName(p[1]);LBL[p[0]]=TRLBL[p[0].toLowerCase()]||(seen[k]>1?p[1]:k)});
+  P.forEach(function(p){var k=shortName(p[1]);LBL[p[0]]=TRLBL[p[0]]||(seen[k]>1?p[1]:k)});
   SB["U.S. Virgin Islands"]=SB["United States Virgin Islands"]||[[-65.1,17.65],[-64.5,18.5]];
   SB["Northern Mariana Islands"]=SB["Northern Mariana Islands"]||SB["Commonwealth of the Northern Mariana Islands"]||[[145.12,14.125],[146.032,18.779]];
   ui();refreshList();

@@ -111,7 +111,7 @@ def main():
     m = re.search(r"var TRL=\{(.*?)\};", read_text(os.path.join(os.path.dirname(os.path.abspath(a.html)), "app.js")))
     if not m or "var INLINE={" not in html:
         sys.exit("This does not look like the Find a park page.")
-    valid = set(re.findall(r'"(\w+)"\s*:\s*[\d.]+', m.group(1)))
+    valid = set(re.findall(r'"(\w+)"\s*:\s*[\d.]+', m.group(1).lower()))
 
     files = []
     for i in a.inputs:
