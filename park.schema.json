@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "park.schema.json",
+  "title": "Park",
+  "description": "Canonical record for one National Park Service unit. Definition only: the app still stores positional arrays in parks.json.parks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "code",
+    "name",
+    "lng",
+    "lat",
+    "acres",
+    "group",
+    "state"
+  ],
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "Unique identifier: NPS unit code. Join key for every other dataset.",
+      "x-legacyIndex": 0,
+      "pattern": "^[A-Z]{4}$"
+    },
+    "name": {
+      "type": "string",
+      "description": "Official unit name.",
+      "x-legacyIndex": 1,
+      "minLength": 1
+    },
+    "lng": {
+      "type": "number",
+      "description": "WGS84 longitude of the map point.",
+      "x-legacyIndex": 2,
+      "minimum": -180,
+      "maximum": 180
+    },
+    "lat": {
+      "type": "number",
+      "description": "WGS84 latitude of the map point.",
+      "x-legacyIndex": 3,
+      "minimum": -90,
+      "maximum": 90
+    },
+    "acres": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Area in acres. null is not listed; 0 occurs in current data.",
+      "x-legacyIndex": 4,
+      "minimum": 0
+    },
+    "group": {
+      "type": "integer",
+      "description": "Designation group: 0 National parks, 1 Monuments, 2 Historic sites, 3 Recreation areas, 4 Other.",
+      "x-legacyIndex": 5,
+      "enum": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "state": {
+      "type": "string",
+      "description": "Primary state or territory, full name.",
+      "x-legacyIndex": 6,
+      "minLength": 1
+    },
+    "otherStates": {
+      "type": "array",
+      "description": "Further states, not repeating state. Omit when there are none.",
+      "x-legacyIndex": 7,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  }
+}
