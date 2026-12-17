@@ -1,0 +1,32 @@
+{
+  "trail": [
+    "LineString",
+    "MultiLineString"
+  ],
+  "trailhead": [
+    "Point"
+  ],
+  "campground": [
+    "Point",
+    "Polygon",
+    "MultiPolygon"
+  ],
+  "visitor-center": [
+    "Point"
+  ],
+  "overlook": [
+    "Point"
+  ],
+  "attraction": [
+    "Point",
+    "LineString",
+    "MultiLineString",
+    "Polygon",
+    "MultiPolygon"
+  ],
+  "picnic-area": [
+    "Point",
+    "Polygon",
+    "MultiPolygon"
+  ]
+}
