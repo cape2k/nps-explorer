@@ -728,6 +728,20 @@ function leadOpen(code){
   return'<div class="lead photo"><figure class="hero"><img src="'+esc(i[1])+'" alt="'+esc(i[2]||"")+'" onerror="var l=this.closest(\'.lead\');l.className=\'lead\';l.querySelectorAll(\'figure,.cap\').forEach(function(n){n.hidden=true})"></figure>';
 }
 function leadClose(code){var i=INFO[code];return(i&&i[1]&&i[3]?'<p class="cap">Photo: '+esc(i[3])+"</p>":"")+"</div>"}
+/* A link to just the park: filters and map position are left out. Touch devices get the share sheet, others copy. */
+function shareUnit(btn,p){
+  var url=location.href.split(/[?#]/)[0]+"#"+p[0].toLowerCase();
+  var done=function(msg){btn.textContent=msg;liveRegion().textContent=msg};
+  var copy=function(){
+    var fail=function(){
+      var i=document.createElement("input");i.className="linkbox";i.readOnly=true;i.value=url;i.setAttribute("aria-label","Link to this park");
+      btn.replaceWith(i);i.focus();i.select();
+    };
+    try{navigator.clipboard.writeText(url).then(function(){done("Link copied");setTimeout(function(){btn.textContent="Copy link"},2500)},fail)}catch(e){fail()}
+  };
+  if(navigator.share&&matchMedia("(pointer:coarse)").matches)navigator.share({title:p[1],url:url}).catch(function(e){if(e.name!=="AbortError")copy()});
+  else copy();
+}
 function select(code,fly,fromUrl){
   var p=byCode[code];if(!p||!ready)return;
   var wasSel=!!state.sel;if(!wasSel)state.prev={c:map.getCenter(),z:map.getZoom()};
@@ -757,12 +771,14 @@ function select(code,fly,fromUrl){
    leadOpen(code)+'<div class="plate"><div class="des">'+shapeSvg(p[5],16)+"<span>"+esc(TRL[code.toLowerCase()]?(NST[code.toLowerCase()]?"National Scenic Trail":NGT[code.toLowerCase()]?"National Geologic Trail":"National Historic Trail"):(desig(p)||GN[p[5]]))+"</span></div><h2>"+esc(p[1])+"</h2></div>"+leadClose(code)+
     '<section class="vi" aria-label="Visit summary">'+vi.sum+'</section>'+'<dl class="kv"><dt>Location</dt><dd>'+esc(stl(p))+'</dd>'+(p[4]==null&&TRL[code.toLowerCase()]?'':'<dt>Area</dt><dd>'+acres(p[4])+'</dd>')+(TB[code]?'<dt>Route length</dt><dd>about '+fmt(Math.round(TLEN[code]/10)*10)+' miles</dd>':'')+'<dt>Code</dt><dd>'+p[0]+'</dd></dl>'+
     '<a class="btn" href="https://www.nps.gov/'+p[0].toLowerCase()+'/index.htm" target="_blank" rel="noopener">Plan your visit</a>'+
+    '<button type="button" class="chip copy" id="copyLink">Copy link</button>'+
    (INFO[code]&&INFO[code][0]?'<p class="desc">'+esc(INFO[code][0])+'</p>':'')+
     (vcs.length?sec("Visitor centers ("+vcs.length+")",'<ul class="vcl">'+vcs.map(function(v,i){return'<li><button data-v="'+i+'"><i></i><span>'+vcLabel(v)+(v[3]?'<br><span class="meta">'+esc(v[3])+(v[5]?" · Passport stamp":"")+"</span>":(v[5]?'<br><span class="meta">Passport stamp</span>':""))+"</span></button>"+vcDetail(v)+"</li>"}).join("")+"</ul>"):'<p class="note">No visitor center locations are listed for this unit.</p>')+
    (TB[code]?'<p class="note">The coloured line is this trail\'s designated route from NPS data, simplified for the web, so it is approximate. The trail crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p><button type="button" class="chip" id="trToggle" aria-pressed="true">Show route on map</button>':TRL[code.toLowerCase()]?'<p class="note">This pin marks one representative point on a long trail, not its start or end. The route crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p>':poly?'<p class="note">The green outline is the NPS boundary, simplified for the web. It is not a legal survey.</p>':ac?'<p class="note">The dashed green circle shows this unit\'s area to scale. It is not the legal boundary.</p>':'')+vi.secs;
   if(mob()&&$("sheet").dataset.sheet==="min")sheet("mid");
   c.hidden=false;$("listView").style.display="none";$("sheet").classList.add("viewing");c.scrollTop=0;
   $("back").onclick=closeSel;
+  $("copyLink").onclick=function(){shareUnit(this,p)};
   var tt=$("trToggle");if(tt)tt.onclick=function(){var on=!!state.hid[code];if(on)delete state.hid[code];else state.hid[code]=1;this.setAttribute("aria-pressed",on);syncTrails()};
   c.querySelectorAll("[data-v]").forEach(function(b){b.onclick=function(){var v=vcs[+b.dataset.v];map.flyTo({center:[v[1],v[2]],zoom:13,duration:reduce?0:700})}});
   if(!fromUrl){urlOpen(code,wasSel);try{$("back").focus({preventScroll:true})}catch(e){}}

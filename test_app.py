@@ -139,3 +139,12 @@ def test_closed_today_tag_and_filter(browser):
     page.click("#clearFilters")
     expect(page.locator("#openChip")).to_have_attribute("aria-pressed", "false")
     context.close()
+
+
+def test_copy_link(open_app):
+    page = open_app("?sort=acres-desc#yose")
+    page.evaluate("navigator.clipboard.writeText = t => { window.copied = t; return Promise.resolve() }")
+    page.click("#copyLink")
+    expect(page.locator("#copyLink")).to_have_text("Link copied")
+    copied = page.evaluate("window.copied")
+    assert copied.endswith("index.html#yose") and "?" not in copied
