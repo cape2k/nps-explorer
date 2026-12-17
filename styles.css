@@ -319,3 +319,7 @@ aside.viewing .tools>:not(.sbox){display:none}
 .tag{display:inline-block;margin-top:4px;padding:1px 7px;border:1px solid currentColor;border-radius:3px;font-size:.78rem;font-weight:600;color:var(--bad)}
 .tag.old{font-weight:400;color:var(--muted)}
 .chip:disabled{opacity:.5;cursor:not-allowed}
+
+/* keep the data credits clear of the map key: side by side when there is room, key above them when not */
+@media (min-width:1100px){.maplibregl-ctrl-bottom-right{left:285px}}
+@media (min-width:761px) and (max-width:1099px){.legend{bottom:130px}}
