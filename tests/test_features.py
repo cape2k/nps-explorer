@@ -48,3 +48,18 @@ def test_incomplete_feature_is_rejected():
     broken = json.loads(json.dumps(ALL[0]))
     del broken["properties"]["source"]
     assert not VALIDATOR.is_valid(broken)
+
+
+def test_validator_rejects_bad_features():
+    codes = {p["code"] for p in features.park_records(DATA)}
+    good = ALL[0]
+    assert not any(features.problems(f, codes) for f in ALL)
+
+    def changed(**parts):
+        return dict(json.loads(json.dumps(good)), **parts)
+
+    lng, lat = good["geometry"]["coordinates"]
+    assert features.problems(changed(geometry={"type": "Point", "coordinates": [lng, 95]}), codes)
+    assert features.problems(changed(geometry={"type": "Point", "coordinates": [[lng, lat]]}), codes)
+    assert features.problems(changed(id="trail:ABCD:x"), codes)
+    assert features.problems(good, set())

@@ -6,7 +6,7 @@ The page is `index.html`, with its styles in `styles.css` and `maplibre.css` and
 
 ## What it does
 
-- **Map of 452 NPS units** with a different pin shape for each designation (national parks, monuments, historic sites, recreation areas, other). Pins thin out when zoomed out, so the national parks stay visible and smaller units appear as you zoom in.
+- **Map of 452 NPS units** filterable by designation (national parks, monuments, historic sites, recreation areas, other); all units currently use the same pin. Pins thin out when zoomed out, so the national parks stay visible and smaller units appear as you zoom in.
 - **Search and filters** by name, designation and state, plus sorting by name, largest or smallest acreage, or nearest to you ("Near me" asks for your location).
 - **Unit cards** with location, area, visitor centers (shown on the map), and a dated snapshot of hours, closures, entrance fees and alerts. The card warns when that snapshot is more than a week old.
 - **National trails**: the designated route is drawn for the trails that have route data (see Known limitations).
@@ -88,6 +88,10 @@ For a quick syntax-only check of the page's JavaScript (`app.js` and the scripts
 | `check.py` | Sanity-checks the embedded data and page script |
 | `check-js.mjs` | Syntax-checks `app.js` and the scripts in `index.html` (`node check-js.mjs`) |
 | `inline_data.py` | Shared helper that replaces one entry of the embedded data block |
+
+## Developer documentation
+
+Start with `docs/data-architecture.md`: records, identifiers, relationships and how to add a dataset.
 
 ## Known limitations
 
