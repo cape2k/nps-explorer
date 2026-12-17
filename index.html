@@ -52,14 +52,15 @@
     <div class="fbar" id="fbar" hidden><span id="fcount" role="status" aria-live="polite"></span><button type="button" class="clr" id="clearFilters" aria-label="Clear all filters"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg>Clear filters</button></div>
   </div>
   <div id="listView" style="display:flex;flex-direction:column;min-height:0;flex:1">
-    <div class="count pad"><span id="cnt"></span><span id="cntNote">loading map…</span></div>
-    <ul class="list" id="list"><li class="empty">Loading parks…</li></ul>
+    <div class="count pad"><span id="cnt">Loading parks&hellip;</span><span id="cntNote"></span></div>
+    <ul class="list" id="list"></ul>
   </div>
   <div class="card pad" id="card" hidden></div>
 </aside>
 <div id="mapwrap">
-  <div class="loading" id="loading" role="status"><div>Loading map data</div><div class="bar" aria-hidden="true"></div></div>
+  <div class="loading" id="loading" role="status"><div class="msg" id="loadMsg">Loading map data</div><div class="bar" aria-hidden="true"></div><button type="button" class="chip" id="loadRetry" hidden>Try again</button></div>
   <div id="map" role="application" aria-label="Map of National Park Service units"></div>
+  <div class="tilenote" id="tileNote" role="status" hidden><span id="tileMsg"></span><button type="button" class="chip" id="tileRetry">Try again</button></div>
   <div class="legend" id="legend" aria-hidden="true"></div>
   <button type="button" class="vctog" id="vcTog" aria-pressed="false"><span class="lg-v" aria-hidden="true"></span>Visitor centers</button>
 </div>

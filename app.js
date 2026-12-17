@@ -180,11 +180,43 @@ function setVec(on){
   if(ready)updateCities();
 }
 function setDem(on){DEMON=on;if(map&&map.getLayer("hill"))map.setLayoutProperty("hill","visibility",on?"visible":"none")}
+var omtOK=false,demOK=false,tilesWatched=false,mapFailed=false,loadTimer;
+/* One loading message: the count line says it while the map starts. The overlay only repeats it for screen readers. */
+function loadFail(msg){
+  var l=$("loading");mapFailed=true;
+  l.classList.add("err");l.classList.remove("done");l.hidden=false;
+  $("loadMsg").textContent=msg;$("loadRetry").hidden=false;
+  if(P.length)refreshList();
+}
+function loadReason(e){
+  if(typeof maplibregl==="undefined")return navigator.onLine===false?"You are offline. The map needs a connection to start.":"The map library could not be downloaded. Check your connection, then try again.";
+  if(e&&/webgl/i.test(e.message||""))return"This browser could not start the map because WebGL is off or unavailable.";
+  return"The map could not start. Try again.";
+}
+function tileNote(msg,retry){
+  var n=$("tileNote");
+  if(!msg){n.hidden=true;return}
+  $("tileMsg").textContent=msg;$("tileRetry").hidden=!retry;n.hidden=false;
+}
+function tileReason(e){
+  var st=e&&e.error&&e.error.status,why=navigator.onLine===false?"you appear to be offline":st?"server error "+st:"the tile server did not respond";
+  return"Detailed map tiles did not load ("+why+"). Showing the simple map.";
+}
+function retryTiles(){
+  tileNote("Retrying the detailed map\u2026",false);
+  omtOK=false;demOK=false;
+  try{
+    VECIDS.forEach(function(id){if(map.getLayer(id))map.removeLayer(id)});VECIDS=[];
+    if(map.getLayer("hill"))map.removeLayer("hill");
+    ["omt","dem"].forEach(function(s){if(map.getSource(s))map.removeSource(s)});
+  }catch(err){}
+  addTerrain();setDem(true);
+}
 function watchTiles(){
-  var omtOK=false,demOK=false;
-  map.on("sourcedata",function(e){if(!e.tile)return;if(e.sourceId==="omt")omtOK=true;if(e.sourceId==="dem")demOK=true});
+  if(tilesWatched)return;tilesWatched=true;
+  map.on("sourcedata",function(e){if(!e.tile)return;if(e.sourceId==="omt"){omtOK=true;tileNote("")}if(e.sourceId==="dem")demOK=true});
   map.on("error",function(e){var id=e&&e.sourceId;
-    if(id==="omt"&&!omtOK&&VEC)setTimeout(function(){if(!omtOK)setVec(false)},3500);
+    if(id==="omt"&&!omtOK&&VEC)setTimeout(function(){if(!omtOK){setVec(false);tileNote(tileReason(e),true)}},3500);
     if(id==="dem"&&!demOK&&DEMON)setTimeout(function(){if(!demOK)setDem(false)},3500)});
 }
 function applyTheme(){
@@ -233,6 +265,7 @@ function updateCities(){
 }
 function initMap(){
   map=new maplibregl.Map({container:"map",style:buildStyle(),bounds:[[-126,23.5],[-65.5,50]],fitBoundsOptions:{padding:pad(20)},minZoom:1.5,maxZoom:13.5,attributionControl:false,renderWorldCopies:false,dragRotate:false,pitchWithRotate:false,fadeDuration:0});
+  loadTimer=setTimeout(function(){if(!ready)loadFail("The map is taking too long to start. Check your connection, then try again.")},15000);
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
   map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"Data: NPS (units, visitor centers, boundaries). Visitor center symbol: NPS Symbol Library. Natural Earth, US Census. Basemap: OpenFreeMap, OpenMapTiles, OpenStreetMap contributors. Terrain: Mapzen terrain tiles (USGS, NASA SRTM and others)"}),"bottom-right");
@@ -255,7 +288,7 @@ function initMap(){
     map.on("mouseleave",id,function(){map.getCanvas().style.cursor="";popup.remove()});
     map.on("click",id,function(e){select(e.features[0].properties.c,true)});});
     
-    stateLabels();ready=true;restoreView();refreshList();updateCities();showMe(true);var hideLoading=function(){var l=$("loading");if(l.classList.contains("done")||l.classList.contains("err"))return;l.classList.add("done");setTimeout(function(){l.hidden=true},400)};map.once("idle",hideLoading);setTimeout(hideLoading,5000);
+    stateLabels();ready=true;clearTimeout(loadTimer);mapFailed=false;$("loading").classList.remove("err");$("loadRetry").hidden=true;restoreView();refreshList();updateCities();showMe(true);var hideLoading=function(){var l=$("loading");if(l.classList.contains("done")||l.classList.contains("err"))return;l.classList.add("done");setTimeout(function(){l.hidden=true},400)};map.once("idle",hideLoading);setTimeout(hideLoading,5000);
     var h=location.hash.slice(1).toLowerCase();if(h&&byCode[h.toUpperCase()])select(h.toUpperCase(),!urlView.map,true);
     urlReady=true;writeUrl();
   });
@@ -316,9 +349,10 @@ function queueCountAnnounce(){
 function refreshList(){
   if(!P.length)return;
   writeUrl();
-  $("cntNote").textContent=(ready?"in this map view":"loading map…")+(SORTNOTE[state.sort]||"");
+  var up=ready||mapFailed;
+  $("cntNote").textContent=up?(ready?"in this map view":"map not available")+(SORTNOTE[state.sort]||""):"";
   var v=inView().sort(sorter());
-  $("cnt").textContent=fmt(v.length)+(v.length===1?" unit":" units");
+  $("cnt").textContent=up?fmt(v.length)+(v.length===1?" unit":" units"):"Loading "+fmt(P.length)+" parks\u2026";
   queueCountAnnounce();
   var ul=$("list");
   syncClear();if(!v.length){ul.innerHTML=emptyHtml();return}
@@ -926,6 +960,7 @@ function ui(){
   new MutationObserver(function(){setTimeout(applyTheme,0)}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 }
 var json=function(r){if(!r.ok)throw new Error(r.status);return r.json()};
+$("loadRetry").onclick=function(){location.reload()};$("tileRetry").onclick=retryTiles;
 fetchLocal("parks.json").then(json).then(function(d){
   P=d.parks;VC=d.vc;INFO=d.info||{};SB=d.sb;computeTiers();
   P.forEach(function(p){byCode[p[0]]=p});
@@ -941,7 +976,7 @@ fetchLocal("parks.json").then(json).then(function(d){
   TG=INLINE["trails.json"]||null;try{initTrails()}catch(e){TG=null;TF=[];TB={};TLEN={}}
   initMap();
 }).catch(function(e){
-  var l=$("loading");l.classList.add("err");l.hidden=false;l.classList.remove("done");l.firstChild.textContent="The map data could not be loaded. Check your connection and reload the page.";
+  loadFail(loadReason(e));
   if(!P.length)$("list").innerHTML='<li class="empty">The park list could not be loaded. Reload the page to try again.</li>';
 });
 })();
