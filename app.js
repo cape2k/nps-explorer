@@ -337,6 +337,7 @@ function writeUrl(){
   if(state.trails)q.push("trails=1");
   if(state.hideClosed)q.push("open=1");
   if(state.vcAll)q.push("vc=1");
+  if(!state.routes)q.push("routes=0");
   if(state.sort==="acres-desc"||state.sort==="acres-asc")q.push("sort="+state.sort);
   q.push("map="+map.getZoom().toFixed(2)+"/"+c.lat.toFixed(4)+"/"+c.lng.toFixed(4));
   try{history.replaceState(history.state,"",location.pathname+"?"+q.join("&")+location.hash)}catch(e){}
@@ -347,6 +348,7 @@ function readUrl(){
   var st=q.get("state");if(st&&[].some.call($("st").options,function(o){return o.value===st})){state.st=st;$("st").value=st}
   if(q.get("trails")==="1"){state.trails=true;$("trailChip").setAttribute("aria-pressed","true")}
   if(q.get("open")==="1"&&!snapStale()){state.hideClosed=true;$("openChip").setAttribute("aria-pressed","true")}
+  if(q.get("routes")==="0"){state.routes=false;$("trRoutes").checked=false}
   var s=q.get("sort");if(s==="acres-desc"||s==="acres-asc"){state.sort=s;$("sort").value=s}
   var m=(q.get("map")||"").split("/").map(parseFloat);
   urlView={vc:q.get("vc")==="1",map:m.length===3&&m.every(isFinite)&&Math.abs(m[1])<=90?{zoom:m[0],center:[m[2],m[1]]}:null};
@@ -883,7 +885,7 @@ function ui(){
   $("list").onclick=function(e){if(e.target.closest("button[data-clear]")){clearFilters();return}var b=e.target.closest("button[data-c]");if(b&&ready)select(b.dataset.c,true)};
   $("clearFilters").onclick=clearFilters;
   $("sort").onchange=function(){setSort(this.value)};
-  $("trRoutes").onchange=function(){state.routes=this.checked;syncTrails()};
+  $("trRoutes").onchange=function(){state.routes=this.checked;syncTrails();writeUrl()};
   $("nearMe").onclick=function(){if(state.loc)locOff();else if(!state.locBusy)locate()};
   $("locMsg").onclick=function(e){var b=e.target.closest("button[data-loc]");if(!b)return;if(b.dataset.loc==="retry")locate();else if(b.dataset.loc==="state"){setMsg("");$("st").focus()}};
   $("vcAll").addEventListener("change",function(){setTimeout(syncClear,0)});
