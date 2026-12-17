@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Sanity-check index.html: the embedded data parses, every park record fits schema/park.schema.json, unit codes
-agree across datasets, and the page JS has no syntax errors. The park rules live in validate_parks.py.
+agree across datasets, and the page JS has no syntax errors. The park rules live in validate_parks.py, the
+geographic rules in validate_geo.py.
 
     python3 check.py [--root FOLDER]
 
@@ -9,6 +10,7 @@ Standard library only.
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile
 
+import validate_geo
 import validate_parks
 from inline_data import default_root, inline_spans, read_text
 
@@ -50,6 +52,13 @@ def main():
         c = (ft.get("properties") or {}).get("c")
         if c not in cset:
             bad("boundary polygon for unknown unit %s" % c)
+
+    try:
+        for issue in validate_geo.validate_page(data):
+            if issue.severity == validate_geo.ERROR:
+                bad("geography: %s" % (issue,))
+    except (OSError, ValueError) as e:
+        bad("cannot validate the geographic data: %s" % e)
 
     m = re.search(r"var TRL=\{(.*?)\};", read_text(os.path.join(a.root, "app.js")))
     trl = {c.upper() for c in re.findall(r'"(\w+)"\s*:\s*[\d.]+', m.group(1))} if m else set()

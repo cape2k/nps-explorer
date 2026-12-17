@@ -30,9 +30,11 @@ Use the source's permanent ID as the local ID when it has one (lowercased, hyphe
 original in `source.id`. Do not invent records.
 
 ## Validating
-`features.problems(feature, unit_codes)` returns every problem found: schema, coordinate ranges, registered category,
-geometry type, unit codes, ID prefix and ring winding. It needs `jsonschema`. It does not check that IDs are unique
-across a set, so a dataset's test must do that. Ranges cannot catch every swapped pair: check new data on a map.
+`features.problems(feature, unit_codes)` returns every problem found in one feature: schema, coordinate ranges and
+order, registered category, geometry type, unit codes, ID prefix and ring winding. Standard library only.
+
+To check a set, use `validate_geo.validate_collection(features, "features", unit_names=...)`. It also reports
+duplicate IDs and `details` fields whose type differs within a category. `check.py` runs it on the existing data.
 
 ## Existing data
 `features.py` reads visitor centers and trail routes into this shape without changing how they are stored.

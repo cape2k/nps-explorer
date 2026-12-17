@@ -71,6 +71,14 @@ python3 check.py
 
 Parses the embedded data, validates every park record against `schema/park.schema.json` (required fields, types, unique codes, `group` values, states and map points; run `python3 validate_parks.py` alone to see just those problems), checks that unit codes agree across parks, trail routes, boundaries and visitor info, checks that the two dark-theme color blocks in `styles.css` match, and (if Node is installed) checks the page's JavaScript for syntax errors. Run it after updating data.
 
+It also validates the geographic data the app uses (boundaries, trail routes and shared features). To include the source files (`nps-boundary.json`, `routes/`) run:
+
+```
+python3 validate_geo.py               # add --warnings to list every warning
+```
+
+Check a new download before importing it with `python3 validate_geo.py --as trail-source FILE` (or `boundary-source`). See `docs/geography.md`.
+
 For a quick syntax-only check of the page's JavaScript (`app.js` and the scripts inside `index.html`), run `node check-js.mjs`.
 
 ## Files
@@ -87,6 +95,7 @@ For a quick syntax-only check of the page's JavaScript (`app.js` and the scripts
 | `add_visitor_info.py` | Embeds a snapshot of hours, fees and alerts in the page |
 | `check.py` | Sanity-checks the embedded data and page script |
 | `validate_parks.py` | Validates park records against `schema/park.schema.json` (run by `check.py`) |
+| `validate_geo.py` | Validates boundaries, trail routes and shared features (run by `check.py`) |
 | `check-js.mjs` | Syntax-checks `app.js` and the scripts in `index.html` (`node check-js.mjs`) |
 | `inline_data.py` | Shared helper that replaces one entry of the embedded data block |
 

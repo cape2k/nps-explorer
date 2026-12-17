@@ -55,4 +55,6 @@ WGS84, longitude then latitude. See `docs/geography.md`. A missing boundary or r
 ## Checks
 - `pytest tests` covers schemas, identifiers, geometry and the app. The Check workflow runs it on pushes and pull requests.
 - `python validate_parks.py` checks every park record against `schema/park.schema.json` (types, ranges, unique codes, states, map points) and lists each problem by record and field. `check.py` runs it. See `docs/park-schema.md`.
+- `python validate_geo.py` checks boundaries, trail routes, shared features and the source files. `check.py` runs it on
+  the app data. See `docs/geography.md`.
 - `python check.py` is a lighter data check. The Monday refresh workflow runs only this, not the tests.

@@ -8,7 +8,6 @@ import re
 import unicodedata
 from pathlib import Path
 
-from geometry import signed_area
 from inline_data import inline_spans
 
 ROOT = Path(__file__).resolve().parent
@@ -62,31 +61,9 @@ def park_records(data):
 
 def problems(item, unit_codes):
     """Every reason a feature does not fit the shared conventions. An empty list means it does."""
-    from jsonschema import Draft202012Validator  # a test dependency, so imported only when validating
+    from validate_geo import ERROR, feature_problems  # imported here: validate_geo imports this module
 
-    found = [e.message for e in Draft202012Validator(read_schema("feature.schema.json")).iter_errors(item)]
-    if found:
-        return found
-    properties, geometry = item["properties"], item["geometry"]
-    category, codes = properties["category"], properties["unitCodes"]
-    allowed = read_schema("feature-categories.json").get(category)
-    if allowed is None:
-        found.append("unregistered category " + category)
-    elif geometry["type"] not in allowed:
-        found.append("%s cannot be a %s" % (category, geometry["type"]))
-    found += ["unknown unit " + c for c in codes if c not in unit_codes]
-    if not item["id"].startswith("%s:%s:" % (category, codes[0])):
-        found.append("id does not match category and first unit")
-    c = geometry["coordinates"]
-    polygons = {"Polygon": [c], "MultiPolygon": c}.get(geometry["type"], [])
-    for polygon in polygons:
-        for i, ring in enumerate(polygon):
-            area = signed_area(ring)
-            if ring[0] != ring[-1]:
-                found.append("ring is not closed")
-            elif (area < 0) if i == 0 else (area > 0):
-                found.append("ring is wound the wrong way")
-    return found
+    return [message for severity, message in feature_problems(item, unit_codes) if severity == ERROR]
 
 
 def load(root=ROOT):
