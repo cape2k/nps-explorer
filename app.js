@@ -619,7 +619,7 @@ function feeSummary(fe){
   return out.join(", ")+(find("Nonresident")?" (nonresident fees may apply)":"");
 }
 function visitHtml(code){
-  var V=INLINE["visit.json"],link='<p class="more"><a href="https://www.nps.gov/'+code.toLowerCase()+'/index.htm" target="_blank" rel="noopener">Check nps.gov for current conditions</a></p>';
+  var V=INLINE["visit.json"],link='<p class="more"><a href="https://www.nps.gov/'+code.toLowerCase()+'/index.htm" target="_blank" rel="noopener">Check nps.gov for current conditions<span class=sr> (opens in a new tab)</span></a></p>';
   if(!V||!V.parks)return{sum:'<p class="na">Hours, entrance fees and alerts are not included in this version of the page.</p>',secs:link};
   var age=ageDays(V.asof),snap,stale=true;
   if(age==null)snap="The date of this NPS data snapshot is unknown. Verify details on nps.gov before you travel.";
@@ -637,7 +637,7 @@ function visitHtml(code){
   else h+="<ul>"+al.map(function(a){
     var cl=/closure|danger/i.test(a.c||"")?"bad":/caution/i.test(a.c||"")?"warn":"info",u=npsUrl(a.u);
     return'<li class="al '+cl+'"><span class="cat">'+esc(a.c||"Alert")+'</span><br><span class="t">'+esc(a.t||"")+"</span>"+(a.d?"<p>"+esc(a.d)+"</p>":"")+
-      '<span class="sub">'+(a.l?"Updated "+fmtD(a.l)+(u?" · ":""):"")+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Details on nps.gov</a>':"")+"</span></li>"}).join("")+"</ul>";
+      '<span class="sub">'+(a.l?"Updated "+fmtD(a.l)+(u?" · ":""):"")+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Details on nps.gov<span class=sr> (opens in a new tab)</span></a>':"")+"</span></li>"}).join("")+"</ul>";
   secs+=sec("Alerts ("+al.length+")",h);h="";
   /* standard hours */
   var hs=r.h||[];
@@ -754,7 +754,7 @@ function vcDetail(v){
   if(x.e)h+='<p><b>Email</b> <a href="mailto:'+esc(x.e)+'">'+esc(x.e)+"</a></p>";
   var vu=extUrl(x.u);
   /* most links are nps.gov pages, but some visitor centers are run by partners, so name the real site */
-  if(vu)h+='<p><a href="'+esc(vu)+'" target="_blank" rel="noopener">'+(npsUrl(vu)?"Visitor center page on nps.gov":"Visitor center website ("+esc(hostOf(vu))+")")+"</a></p>";
+  if(vu)h+='<p><a href="'+esc(vu)+'" target="_blank" rel="noopener">'+(npsUrl(vu)?"Visitor center page on nps.gov":"Visitor center website ("+esc(hostOf(vu))+")")+"<span class=sr> (opens in a new tab)</span></a></p>";
   return h+"</details>";
 }
 /* The card opens with the unit's photo and the sign plate sits over its lower edge. With no photo, or if it fails to load, the plate stands alone.
@@ -783,7 +783,7 @@ function shareUnit(btn,p){
 function directionsLink(p,vcs){
   if(TRL[p[0].toLowerCase()])return"";
   var v=vcs.filter(function(x){return!vcName(x)[1]})[0],ll=v?v[2]+","+v[1]:p[3]+","+p[2];
-  return'<a class="chip dir" href="https://www.google.com/maps/dir/?api=1&amp;destination='+ll+'" target="_blank" rel="noopener">Get directions</a>';
+  return'<a class="chip dir" href="https://www.google.com/maps/dir/?api=1&amp;destination='+ll+'" target="_blank" rel="noopener">Get directions<span class=sr> (opens in a new tab)</span></a>';
 }
 function select(code,fly,fromUrl){
   var p=byCode[code];if(!p||!ready)return;
@@ -813,7 +813,7 @@ function select(code,fly,fromUrl){
   c.innerHTML='<button class="back" id="back">&larr; Back to list</button>'+
    leadOpen(code)+'<div class="plate"><div class="des">'+shapeSvg(p[5],16)+"<span>"+esc(TRL[code.toLowerCase()]?(NST[code.toLowerCase()]?"National Scenic Trail":NGT[code.toLowerCase()]?"National Geologic Trail":"National Historic Trail"):(desig(p)||GN[p[5]]))+"</span></div><h2>"+esc(p[1])+"</h2></div>"+leadClose(code)+
     '<section class="vi" aria-label="Visit summary">'+vi.sum+'</section>'+'<dl class="kv"><dt>Location</dt><dd>'+esc(stl(p))+'</dd>'+(p[4]==null&&TRL[code.toLowerCase()]?'':'<dt>Area</dt><dd>'+acres(p[4])+'</dd>')+(TB[code]?'<dt>Route length</dt><dd>about '+fmt(Math.round(TLEN[code]/10)*10)+' miles</dd>':'')+'<dt>Code</dt><dd>'+p[0]+'</dd></dl>'+
-    '<div class="cardacts"><a class="btn" href="https://www.nps.gov/'+p[0].toLowerCase()+'/index.htm" target="_blank" rel="noopener">Plan your visit</a>'+
+    '<div class="cardacts"><a class="btn" href="https://www.nps.gov/'+p[0].toLowerCase()+'/index.htm" target="_blank" rel="noopener">Plan your visit<span class=sr> (opens in a new tab)</span></a>'+
     '<button type="button" class="chip copy" id="copyLink">Copy link</button>'+
     directionsLink(p,vcs)+'</div>'+
    (INFO[code]&&INFO[code][0]?'<p class="desc">'+esc(INFO[code][0])+'</p>':'')+
