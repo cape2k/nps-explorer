@@ -19,6 +19,7 @@ Standard library only.
 """
 import argparse, collections, json, math, os, sys
 
+from geometry import orient
 from inline_data import default_root, inline_spans, read_text, write_text
 
 DECIMALS = 4
@@ -40,7 +41,7 @@ def clean_polygon(poly):
     if ext is None:
         return None
     holes = [r for r in (clean_ring(h) for h in poly[1:]) if r]
-    return [ext] + holes
+    return orient([ext] + holes)
 
 
 def polygons(geom):

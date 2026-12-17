@@ -192,3 +192,13 @@ def test_trail_routes_setting_is_saved_in_url(open_app):
     expect(page.locator("#trRoutes")).not_to_be_checked()
     page.check("#trRoutes")
     expect(page).not_to_have_url(re.compile("routes=0"))
+
+
+def test_map_handles_units_with_and_without_boundaries(open_app):
+    page = open_app()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    for code, name in (("yose", "Yosemite"), ("safe", "Santa Fe"), ("okci", "Oklahoma City")):
+        page.evaluate("h => location.hash = h", code)
+        expect(page.locator("#card")).to_contain_text(name)
+    assert not errors
