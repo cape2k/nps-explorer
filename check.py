@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Sanity-check index.html: the embedded data parses and its unit codes agree, and the page JS has no syntax errors.
+"""Sanity-check index.html: the embedded data parses, every park record fits schema/park.schema.json, unit codes
+agree across datasets, and the page JS has no syntax errors. The park rules live in validate_parks.py.
 
     python3 check.py [--root FOLDER]
 
@@ -8,6 +9,7 @@ Standard library only.
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile
 
+import validate_parks
 from inline_data import default_root, inline_spans, read_text
 
 REQUIRED = ["parks.json", "geo.json", "ne.json"]
@@ -37,23 +39,13 @@ def main():
 
     parks = data["parks.json"]
     plist = parks.get("parks") or []
-    codes = [p[0] for p in plist]
-    cset = set(codes)
-    if not plist:
-        bad("parks.json has no parks")
-    for c in {c for c in codes if codes.count(c) > 1}:
-        bad("duplicate unit code %s" % c)
-    for p in plist:
-        c = p[0]
-        if not (isinstance(p[2], (int, float)) and -180 <= p[2] <= 180 and isinstance(p[3], (int, float)) and -90 <= p[3] <= 90):
-            bad("%s: bad coordinates %r,%r" % (c, p[2], p[3]))
-        if p[5] not in (0, 1, 2, 3, 4):
-            bad("%s: designation group %r is not 0-4" % (c, p[5]))
-        if p[4] is not None and not isinstance(p[4], (int, float)):
-            bad("%s: acreage %r is not a number" % (c, p[4]))
-    for c in parks.get("vc") or {}:
-        if c not in cset:
-            bad("visitor centers listed for unknown unit %s" % c)
+    # unit codes of well-formed rows; validate_parks reports the malformed ones below
+    cset = {p[0] for p in plist if isinstance(p, list) and p and isinstance(p[0], str)}
+    try:
+        for issue in validate_parks.validate(data):
+            bad("park records: %s" % (issue,))
+    except (OSError, ValueError) as e:
+        bad("cannot validate the park records against schema/park.schema.json: %s" % e)
     for ft in data["ne.json"].get("parks") or []:
         c = (ft.get("properties") or {}).get("c")
         if c not in cset:
@@ -122,7 +114,8 @@ def main():
         print("note: node not found, skipping JS syntax check")
 
     if errs:
-        sys.exit("FAIL: %d problem(s)\n  " % len(errs) + "\n  ".join(errs[:50]))
+        more = ["... and %d more" % (len(errs) - 50)] if len(errs) > 50 else []
+        sys.exit("FAIL: %d problem(s)\n  " % len(errs) + "\n  ".join(errs[:50] + more))
     print("OK: %d units, %d trail codes, %d routes, visit snapshot %s" % (
         len(plist), len(trl), len((tr or {}).get("features") or []), (v or {}).get("asof", "none")))
 
