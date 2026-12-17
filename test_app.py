@@ -1,0 +1,124 @@
+"""Browser tests for the main paths.
+
+    pip install -r requirements-test.txt
+    playwright install chromium
+    pytest tests
+
+Map tiles and fonts are blocked so results don't depend on those hosts; MapLibre itself loads from cdnjs.
+Set MAPLIBRE_JS to a local maplibre-gl.js to run fully offline.
+"""
+import os
+import re
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import expect, sync_playwright
+
+PAGE = (Path(__file__).resolve().parent.parent / "index.html").as_uri()
+DESKTOP = {"width": 1200, "height": 850}
+PHONE = {"width": 390, "height": 844}
+expect.set_options(timeout=20_000)
+
+
+def route(r):
+    url, local = r.request.url, os.environ.get("MAPLIBRE_JS")
+    if url.endswith("maplibre-gl.min.js"):
+        return r.fulfill(path=local, content_type="text/javascript") if local else r.continue_()
+    return r.abort()
+
+
+@pytest.fixture(scope="session")
+def browser():
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None)
+        yield b
+        b.close()
+
+
+@pytest.fixture
+def open_app(browser):
+    """open_app(suffix, viewport) loads the page, waits for the map, and fails the test on any script error."""
+    contexts, errors = [], []
+
+    def go(suffix="", viewport=DESKTOP):
+        context = browser.new_context(viewport=viewport, reduced_motion="reduce")
+        contexts.append(context)
+        page = context.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.route(re.compile(r"^https?:"), route)
+        page.goto(PAGE + suffix)
+        # the app adds map= to the address once the map is ready
+        page.wait_for_function("location.search.includes('map=')", timeout=60_000)
+        return page
+
+    yield go
+    for c in contexts:
+        c.close()
+    assert not errors, errors
+
+
+@pytest.mark.parametrize("query, name", [
+    ("yosmite", "Yosemite National Park"),
+    ("haleakala", "Haleakal\u0101 National Park"),
+    ("mt rainier", "Mount Rainier National Park"),
+])
+def test_search(open_app, query, name):
+    page = open_app()
+    page.fill("#q", query)
+    expect(page.locator("#ac li").first).to_contain_text(name)
+    page.press("#q", "Enter")
+    expect(page.locator("#card h2")).to_have_text(name)
+
+
+def test_filters_are_shareable_and_clear(open_app):
+    page = open_app()
+    page.click('[data-g="2"]')
+    page.select_option("#st", "Virginia")
+    expect(page).to_have_url(re.compile(r"type=historic&state=Virginia"))
+    expect(page.locator("#list")).to_contain_text("Maggie L. Walker")
+
+    shared = open_app("?" + page.url.split("?", 1)[1])
+    expect(shared.locator("#st")).to_have_value("Virginia")
+    expect(shared.locator('[data-g="2"]')).to_have_attribute("aria-pressed", "true")
+
+    shared.click("#clearFilters")
+    expect(shared.locator("#st")).to_have_value("")
+    expect(shared).not_to_have_url(re.compile("type=|state="))
+
+
+def test_open_and_close_card(open_app):
+    page = open_app()
+    page.fill("#q", "yose")
+    page.press("#q", "Enter")
+    expect(page).to_have_url(re.compile("#yose$"))
+    expect(page.locator("#card")).to_contain_text("Entrance fee")
+    expect(page.locator("#card a.btn")).to_have_attribute("href", "https://www.nps.gov/yose/index.htm")
+    hours = page.locator("#card details.sec", has_text="Hours and closures")
+    expect(hours).not_to_have_attribute("open", "")
+    hours.locator("summary").first.click()
+    expect(hours).to_have_attribute("open", "")
+    page.click("#back")
+    expect(page.locator("#card")).to_be_hidden()
+    expect(page).not_to_have_url(re.compile("#yose"))
+
+
+def test_deep_link_and_trail_toggle(open_app):
+    page = open_app("#cali")
+    expect(page.locator("#card h2")).to_contain_text("California")
+    toggle = page.locator("#trToggle")
+    expect(toggle).to_have_attribute("aria-pressed", "true")
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-pressed", "false")
+
+
+def test_phone_layout(open_app):
+    page = open_app(viewport=PHONE)
+    expect(page.locator("#legend")).to_be_hidden()
+    expect(page.locator("#vcTog")).to_be_visible()
+    expect(page.locator("#sheet")).to_have_attribute("data-sheet", "mid")
+    page.click("#handle")
+    expect(page.locator("#sheet")).to_have_attribute("data-sheet", "max")
+    page.fill("#q", "acadia")
+    page.press("#q", "Enter")
+    expect(page.locator("#card h2")).to_have_text("Acadia National Park")
+    assert page.evaluate("document.documentElement.scrollWidth") <= PHONE["width"]
