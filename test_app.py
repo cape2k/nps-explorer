@@ -148,3 +148,10 @@ def test_copy_link(open_app):
     expect(page.locator("#copyLink")).to_have_text("Link copied")
     copied = page.evaluate("window.copied")
     assert copied.endswith("index.html#yose") and "?" not in copied
+
+
+def test_directions_link(open_app):
+    page = open_app("#yose")
+    link = page.locator("#card a.dir")
+    expect(link).to_have_attribute("href", re.compile(r"google\.com/maps/dir/\?api=1&destination=-?[\d.]+,-?[\d.]+$"))
+    expect(open_app("#cali").locator("#card a.dir")).to_have_count(0)

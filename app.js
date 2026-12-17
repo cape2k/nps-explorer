@@ -742,6 +742,12 @@ function shareUnit(btn,p){
   if(navigator.share&&matchMedia("(pointer:coarse)").matches)navigator.share({title:p[1],url:url}).catch(function(e){if(e.name!=="AbortError")copy()});
   else copy();
 }
+/* Directions go to the first visitor center not marked closed, else the park's map point. Trails have no single destination. */
+function directionsLink(p,vcs){
+  if(TRL[p[0].toLowerCase()])return"";
+  var v=vcs.filter(function(x){return!vcName(x)[1]})[0],ll=v?v[2]+","+v[1]:p[3]+","+p[2];
+  return'<a class="chip dir" href="https://www.google.com/maps/dir/?api=1&amp;destination='+ll+'" target="_blank" rel="noopener">Get directions</a>';
+}
 function select(code,fly,fromUrl){
   var p=byCode[code];if(!p||!ready)return;
   var wasSel=!!state.sel;if(!wasSel)state.prev={c:map.getCenter(),z:map.getZoom()};
@@ -770,8 +776,9 @@ function select(code,fly,fromUrl){
   c.innerHTML='<button class="back" id="back">&larr; Back to list</button>'+
    leadOpen(code)+'<div class="plate"><div class="des">'+shapeSvg(p[5],16)+"<span>"+esc(TRL[code.toLowerCase()]?(NST[code.toLowerCase()]?"National Scenic Trail":NGT[code.toLowerCase()]?"National Geologic Trail":"National Historic Trail"):(desig(p)||GN[p[5]]))+"</span></div><h2>"+esc(p[1])+"</h2></div>"+leadClose(code)+
     '<section class="vi" aria-label="Visit summary">'+vi.sum+'</section>'+'<dl class="kv"><dt>Location</dt><dd>'+esc(stl(p))+'</dd>'+(p[4]==null&&TRL[code.toLowerCase()]?'':'<dt>Area</dt><dd>'+acres(p[4])+'</dd>')+(TB[code]?'<dt>Route length</dt><dd>about '+fmt(Math.round(TLEN[code]/10)*10)+' miles</dd>':'')+'<dt>Code</dt><dd>'+p[0]+'</dd></dl>'+
-    '<a class="btn" href="https://www.nps.gov/'+p[0].toLowerCase()+'/index.htm" target="_blank" rel="noopener">Plan your visit</a>'+
+    '<div class="cardacts"><a class="btn" href="https://www.nps.gov/'+p[0].toLowerCase()+'/index.htm" target="_blank" rel="noopener">Plan your visit</a>'+
     '<button type="button" class="chip copy" id="copyLink">Copy link</button>'+
+    directionsLink(p,vcs)+'</div>'+
    (INFO[code]&&INFO[code][0]?'<p class="desc">'+esc(INFO[code][0])+'</p>':'')+
     (vcs.length?sec("Visitor centers ("+vcs.length+")",'<ul class="vcl">'+vcs.map(function(v,i){return'<li><button data-v="'+i+'"><i></i><span>'+vcLabel(v)+(v[3]?'<br><span class="meta">'+esc(v[3])+(v[5]?" · Passport stamp":"")+"</span>":(v[5]?'<br><span class="meta">Passport stamp</span>':""))+"</span></button>"+vcDetail(v)+"</li>"}).join("")+"</ul>"):'<p class="note">No visitor center locations are listed for this unit.</p>')+
    (TB[code]?'<p class="note">The coloured line is this trail\'s designated route from NPS data, simplified for the web, so it is approximate. The trail crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p><button type="button" class="chip" id="trToggle" aria-pressed="true">Show route on map</button>':TRL[code.toLowerCase()]?'<p class="note">This pin marks one representative point on a long trail, not its start or end. The route crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p>':poly?'<p class="note">The green outline is the NPS boundary, simplified for the web. It is not a legal survey.</p>':ac?'<p class="note">The dashed green circle shows this unit\'s area to scale. It is not the legal boundary.</p>':'')+vi.secs;
