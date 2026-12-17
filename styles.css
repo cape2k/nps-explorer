@@ -187,6 +187,10 @@ input[type=search]{padding-left:36px}
 .loading .bar{width:180px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
 .loading .bar::after{content:"";display:block;height:100%;width:40%;background:var(--green);animation:slide 1.2s ease-in-out infinite}
 .loading.err .bar{display:none}
+.loading .msg{max-width:36ch}
+.loading:not(.err) .msg{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tilenote{position:absolute;top:12px;left:12px;z-index:2;max-width:calc(100% - 72px);display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 8px 8px 12px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 8px rgb(0 0 0/.2);font-size:.85rem}
+.tilenote[hidden]{display:none}
 @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(450%)}}
 @media (prefers-reduced-motion:reduce){.loading .bar::after{animation:none;width:100%}.loading{transition:none}}
 .maplibregl-popup .maplibregl-popup-content{padding:6px 10px;border-radius:4px;box-shadow:0 2px 8px rgb(0 0 0/.3)}
@@ -337,3 +341,24 @@ aside.viewing .tools>:not(.sbox){display:none}
 .sbox kbd{position:absolute;right:10px;top:11px;padding:0 7px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:.8rem;color:var(--muted);pointer-events:none}
 .sbox input:focus~kbd,.sbox input:not(:placeholder-shown)~kbd{display:none}
 @media (max-width:760px){.sbox kbd{display:none}}
+/* Printing: one clean page for the open park card (or the list). Backgrounds do not print, so the dark sign plate and the green button are redrawn as plain text, and the light palette is forced even in dark mode. */
+@media print{
+  @page{margin:14mm}
+  :root:root:root{color-scheme:light;--green:#2c5b3f;--brown:#5a3d27;--gold:#9a6200;--bg:#fff;--panel:#fff;--fg:#000;--muted:#444;--line:#999;--chip:#fff;--halo:#fff;--sign:#3a2a1d;--sign-ink:#000}
+  html,body,#app{height:auto!important}
+  body{background:#fff;color:#000;font-size:11pt}
+  #app,main{display:block!important}
+  header,#mapwrap,.tools,.handle,.back,#trToggle,#locMsg{display:none!important}
+  aside{position:static!important;display:block!important;height:auto!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff}
+  .card,.list{overflow:visible!important}
+  .plate{background:none;box-shadow:none;border-radius:0;border-bottom:2px solid #000;padding:0 0 8px;color:#000}
+  .plate h2,.card h2{color:#000}
+  .lead.photo .plate{margin:8px 0 0}
+  .hero img{max-height:3in;aspect-ratio:auto}
+  .btn{background:none;color:#000;padding:0;font-weight:600}
+  .card a[href*="nps.gov"]::after{content:" (" attr(href) ")";font-size:.85em;word-break:break-all}
+  .vcl i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .vi,.vcl li,.kv{break-inside:avoid}
+  .card h3,.card h4{break-after:avoid}
+  #card::after{content:"From the National Park Service. Hours, fees and closures change, so check nps.gov before you go.";display:block;margin-top:16px;padding-top:8px;border-top:1px solid #999;font-size:.85em;color:#444}
+}

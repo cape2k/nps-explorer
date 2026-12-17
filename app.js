@@ -981,6 +981,7 @@ fetchLocal("parks.json").then(json).then(function(d){
 });
 })();
 
+(function(){var o=[];window.addEventListener("beforeprint",function(){o=[].slice.call(document.querySelectorAll("#card details:not([open])"));o.forEach(function(d){d.open=true})});window.addEventListener("afterprint",function(){o.forEach(function(d){d.open=false});o=[]})})();
 (function(){var b=document.getElementById("thm"),t=document.getElementById("thmt"),r=document.documentElement,M=["auto","light","dark"],N=["Auto","Light","Dark"],i=0;
 try{var v=localStorage.getItem("fap-theme");if(v&&M.indexOf(v)>-1)i=M.indexOf(v)}catch(e){}
 function ap(){if(M[i]==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",M[i]);t.textContent=N[i];
