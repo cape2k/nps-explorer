@@ -892,7 +892,7 @@ var SH=["min","mid","max"];
 var MB={min:"calc(112px + env(safe-area-inset-bottom,0px))",mid:"50%",max:"88%"};
 function mob(){return matchMedia("(max-width:760px)").matches}
 function pad(n){return mob()?{top:n,left:n,right:n,bottom:n+Math.round(innerHeight*.42)}:n}
-function sheet(v){var a=$("sheet");if(!a)return;if(typeof v==="number")v=SH[Math.max(0,Math.min(2,v))];a.dataset.sheet=v;var mw=$("mapwrap");if(mw){mw.dataset.sheet=v;mw.style.setProperty("--mapb",MB[v])}}
+function sheet(v){var a=$("sheet");if(!a)return;if(typeof v==="number")v=SH[Math.max(0,Math.min(2,v))];a.dataset.sheet=v;var hb=$("handle");if(hb)hb.setAttribute("aria-label","Park list: "+{min:"collapsed",mid:"half height",max:"full height"}[v]+". Press to change size.");var mw=$("mapwrap");if(mw){mw.dataset.sheet=v;mw.style.setProperty("--mapb",MB[v])}}
 function sheetStep(d){sheet(SH.indexOf($("sheet").dataset.sheet)+d)}
 function initSheet(){
   var h=$("handle"),y0=null,moved=false;
