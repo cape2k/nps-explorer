@@ -910,7 +910,7 @@ function ui(){
   $("legend").innerHTML="<b>Map key</b><div>"+shapeSvg(0,18)+"National Park Service unit<em>"+P.length+"</em></div>"+'<div><span class="lg-v"></span>Visitor center</div><div><span class="lg-p"></span>Unit boundary</div>';
   $("chips").innerHTML=SHORT.map(function(s,i){return'<button class="chip" data-g="'+i+'" aria-pressed="false">'+s+"</button>"}).join("");
   $("chips").onclick=function(e){var b=e.target.closest(".chip");if(!b)return;var g=+b.dataset.g;state.groups[g]=!state.groups[g];b.setAttribute("aria-pressed",!!state.groups[g]);applyFilters(false)};
-  if(snapStale()){$("openChip").disabled=true;$("openChip").title="The NPS data is more than a week old"}
+  if(snapStale()){var oc=$("openChip");oc.disabled=true;oc.textContent="Closure data old";oc.title="The hours and closures from NPS are missing or more than a week old, so closed units cannot be hidden."}
   $("openChip").onclick=function(){state.hideClosed=!state.hideClosed;this.setAttribute("aria-pressed",state.hideClosed);applyFilters(false)};
   $("trailChip").onclick=function(){state.trails=!state.trails;this.setAttribute("aria-pressed",state.trails);applyFilters(false)};
   var sts={};P.forEach(function(p){sts[p[6]]=1});
