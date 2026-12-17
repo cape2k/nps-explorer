@@ -358,7 +358,7 @@ function refreshList(){
   syncClear();if(!v.length){ul.innerHTML=emptyHtml();return}
   ul.innerHTML=v.slice(0,80).map(function(p){
     return'<li><button data-c="'+p[0]+'">'+dotSvg(p[5])+'<span><span class="nm">'+esc(p[1])+'</span><br><span class="meta"><b class="k">'+esc(kind(p))+'</b><br>'+esc(stl(p))+(p[4]!=null?" · "+acres(p[4]):"")+(state.loc&&DIST[p[0]]!=null?' · <span class="dist">'+fmtMi(DIST[p[0]])+' away</span>':"")+statusTag(p)+'</span></span></button></li>'}).join("")+
-    (v.length>80?'<li class="empty">Zoom in to see the other '+(v.length-80)+" units.</li>":"");
+    (v.length>80?'<li class="empty">Showing the first 80 of '+fmt(v.length)+" units. Zoom in or add a filter to see the rest.</li>":"");
 }
 /* ---------- shareable URL ---------- */
 /* Filters, sort and map view live in the query string; the open park stays in the #hash. A visitor's location is never written. */
