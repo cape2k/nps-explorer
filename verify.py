@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Run every development and data check with one command; exit 1 if any fails.
+
+    python3 verify.py                 # everything
+    python3 verify.py --skip-browser  # leave out the Playwright browser tests (no browser install needed)
+    python3 verify.py --fast          # data checks only, no pytest
+
+Runs, in order: pytest, JavaScript syntax (node check-js.mjs), validate_parks.py, validate_geo.py,
+validate_links.py, and a freshness check of the visitor-information snapshot. Each step's output is shown only
+when it fails. A missing `node` skips the JS step with a note. Standard library only, apart from what the
+steps themselves need (see requirements-test.txt).
+"""
+import argparse, datetime, json, shutil, subprocess, sys, time
+from pathlib import Path
+
+import metadata
+from inline_data import inline_spans, read_text
+
+ROOT = Path(__file__).resolve().parent
+BROWSER_TESTS = ["--ignore=tests/test_app.py", "--ignore=tests/test_map_init.py"]
+
+
+def freshness(max_age):
+    """(ok, lines). Visitor info older than 7 days is a warning (the page warns too); older than max_age fails."""
+    html = read_text(str(ROOT / "index.html"))
+    spans = inline_spans(html)
+    load = lambda k: json.loads(html[slice(*spans[k])]) if k in spans else None
+    visit, meta = load("visit.json"), load(metadata.META_KEY)
+    if not visit:
+        return False, ["visit.json is missing"]
+    today, lines, ok = datetime.datetime.now(datetime.timezone.utc).date(), [], True
+    asof = datetime.date.fromisoformat(visit["asof"])
+    age = (today - asof).days
+    lines.append("visitor info snapshot %s is %d day(s) old" % (asof, age))
+    if age > max_age:
+        ok = False
+        lines.append("FAIL: older than %d days; run add_visitor_info.py" % max_age)
+    elif age > 7:
+        lines.append("warning: older than 7 days; the page warns visitors")
+    if meta is None:
+        lines.append("warning: no dataset metadata; run python3 metadata.py init")
+    else:
+        rest = {k: load(k) for k in spans if k != metadata.META_KEY}
+        for did in metadata.stale(meta, rest):
+            lines.append("warning: %s changed since stamped; run python3 metadata.py stamp %s" % (did, did))
+        for did, e in sorted(meta["datasets"].items()):
+            if e["retrievedAt"] is None:
+                lines.append("note: %s retrieval time not recorded" % did)
+    return ok, lines
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--fast", action="store_true", help="skip pytest")
+    ap.add_argument("--skip-browser", action="store_true", help="pytest without the Playwright browser tests")
+    ap.add_argument("--max-age", type=int, default=30, help="days before a stale visitor snapshot fails (default 30)")
+    a = ap.parse_args()
+    py = sys.executable
+    steps = []
+    if not a.fast:
+        steps.append(("Python tests", [py, "-m", "pytest", "-q", "tests"] + (BROWSER_TESTS if a.skip_browser else [])))
+    if shutil.which("node"):
+        steps.append(("JavaScript syntax", ["node", "check-js.mjs"]))
+    steps += [("Park schema", [py, "validate_parks.py"]), ("Geographic data", [py, "validate_geo.py"]),
+              ("Dataset relationships", [py, "validate_links.py"])]
+    results = []
+    if not shutil.which("node"):
+        results.append(("JavaScript syntax", "SKIP", "node not installed"))
+    for name, cmd in steps:
+        print("-> %s ..." % name, flush=True)
+        t = time.time()
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        out = (r.stdout + r.stderr).strip()
+        results.append((name, "ok" if r.returncode == 0 else "FAIL", "%.1fs" % (time.time() - t)))
+        if r.returncode:
+            print(out + "\n")
+    print("-> Freshness ...", flush=True)
+    try:
+        ok, lines = freshness(a.max_age)
+    except Exception as e:  # unreadable page etc.
+        ok, lines = False, ["could not check: %s" % e]
+    results.append(("Freshness", "ok" if ok else "FAIL", ""))
+    print("\n".join("   " + l for l in lines))
+    print("\nSummary")
+    for name, status, note in results:
+        print("  %-24s %-5s %s" % (name, status, note))
+    failed = [n for n, s, _ in results if s == "FAIL"]
+    print("\n%s" % ("FAILED: " + ", ".join(failed) if failed else "All checks passed."))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

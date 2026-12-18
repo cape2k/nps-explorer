@@ -63,6 +63,14 @@ python3 add_boundaries.py             # add --dry-run to only see the report
 
 Units split across several features are merged, and the report lists any shape whose area is far from the unit's listed acreage.
 
+## Run all checks
+
+```
+python3 verify.py
+```
+
+One command for everything: the Python tests, JavaScript syntax, park schema, geographic data, dataset relationships and freshness of the visitor-information snapshot. It prints one line per check, shows details only for failures, and exits 1 if anything fails. `--skip-browser` leaves out the Playwright tests, `--fast` runs only the data checks. Install the test dependencies first with `pip install -r requirements-test.txt`.
+
 ## Checking the data
 
 ```
@@ -95,6 +103,7 @@ For a quick syntax-only check of the page's JavaScript (`app.js` and the scripts
 | `add_trails.py` | Embeds trail routes in the page |
 | `add_boundaries.py` | Embeds park boundary polygons in the page (source: `nps-boundary.json`) |
 | `add_visitor_info.py` | Embeds a snapshot of hours, fees and alerts in the page |
+| `verify.py` | Runs all checks with one command (`python3 verify.py`) |
 | `check.py` | Sanity-checks the embedded data and page script |
 | `validate_parks.py` | Validates park records against `schema/park.schema.json` (run by `check.py`) |
 | `validate_geo.py` | Validates boundaries, trail routes and shared features (run by `check.py`) |
