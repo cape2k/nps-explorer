@@ -320,10 +320,11 @@ def test_command_line_lists_every_problem_and_changes_nothing(tmp_path):
 def test_check_py_runs_the_validation(tmp_path):
     for name in ("index.html", "app.js", "styles.css"):
         shutil.copy(ROOT / name, tmp_path / name)
+    shutil.copytree(ROOT / "data", tmp_path / "data")
     check = [sys.executable, str(ROOT / "check.py"), "--root", str(tmp_path)]
     clean = subprocess.run(check, capture_output=True, text=True)
     assert clean.returncode == 0, clean.stdout + clean.stderr
-    page = tmp_path / "index.html"
+    page = tmp_path / "data" / "parks.json"  # the park records live in their own file
     html = page.read_text(encoding="utf-8")
     broken, count = re.subn(r'(\["YOSE","[^"]*",-?[\d.]+,)(-?[\d.]+)', r"\g<1>937.7406", html, count=1)
     assert count == 1

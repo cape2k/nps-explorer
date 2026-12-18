@@ -202,6 +202,7 @@ def test_repository_has_no_errors_and_is_not_modified(capsys):
 def test_check_py_fails_on_a_broken_link(tmp_path):
     for name in ("index.html", "app.js", "styles.css"):
         shutil.copy(ROOT / name, tmp_path / name)
+    shutil.copytree(ROOT / "data", tmp_path / "data")
     app = (tmp_path / "app.js").read_bytes().replace(b"var TRL={", b'var TRL={"ZZZZ":5,', 1)
     (tmp_path / "app.js").write_bytes(app)
     result = subprocess.run([sys.executable, str(ROOT / "check.py"), "--root", str(tmp_path)],

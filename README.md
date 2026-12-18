@@ -2,7 +2,7 @@
 
 An interactive map of the National Park Service. Search and filter parks, monuments, historic sites, recreation areas and national trails; zoom from the whole country down to a single unit; and open a card with its size, visitor centers, hours, fees and current alerts.
 
-The page is `index.html`, with its styles in `styles.css` and `maplibre.css` and its script in `app.js`. All data is embedded in `index.html`, so there is no build step and no backend.
+The page is `index.html`, with its styles in `styles.css` and `maplibre.css` and its script in `app.js`. The park dataset is the separate file `data/parks.json`, and the other data is embedded in `index.html`, so there is no build step and no backend.
 
 ## What it does
 
@@ -14,7 +14,7 @@ The page is `index.html`, with its styles in `styles.css` and `maplibre.css` and
 
 ## Running it
 
-Open `index.html` in a browser, or serve the folder:
+The page fetches `data/parks.json`, which browsers block for a page opened as a file, so serve the folder (opening `index.html` directly shows a message saying so):
 
 ```
 python3 -m http.server 8000
@@ -22,7 +22,7 @@ python3 -m http.server 8000
 
 then visit http://localhost:8000. "Near me" only works over https or on localhost.
 
-The park data is embedded, but the page still loads some things from the internet, so it needs a connection:
+The page also loads some things from the internet, so it needs a connection:
 
 - MapLibre GL JS from cdnjs
 - Google Fonts
@@ -31,7 +31,7 @@ The park data is embedded, but the page still loads some things from the interne
 
 ## Updating the data
 
-The data lives in the `var INLINE={...}` block inside `index.html`, one entry per data file (`parks.json`, `trails.json`, `visit.json`, and so on). Two scripts update an entry in place and leave the rest of the page untouched. They use only the Python standard library, and each can be re-run to refresh its data.
+The park dataset is `data/parks.json`. The rest lives in the `var INLINE={...}` block inside `index.html`, one entry per data file (`trails.json`, `visit.json`, and so on). Two scripts update an entry in place and leave the rest of the page untouched. They use only the Python standard library, and each can be re-run to refresh its data.
 
 **Visitor information** (hours, fees, closures, alerts) needs a free key from the [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm):
 
@@ -99,7 +99,9 @@ For a quick syntax-only check of the page's JavaScript (`app.js` and the scripts
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The page markup, with all data embedded |
+| `index.html` | The page markup, with the map, trail and visitor data embedded |
+| `data/parks.json` | The park dataset: units, visitor centers, state boxes (see `docs/data-architecture.md`) |
+| `separate_parks.py` | One-time move of the park data out of an older `index.html` into `data/parks.json` |
 | `styles.css` | App styles; color and font tokens are at the top |
 | `maplibre.css` | MapLibre GL JS stylesheet |
 | `app.js` | App script |

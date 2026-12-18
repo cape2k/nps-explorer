@@ -12,15 +12,15 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import features  # noqa: E402
 import metadata  # noqa: E402
-from inline_data import inline_spans, read_text  # noqa: E402
+from inline_data import inline_spans, page_data, read_text  # noqa: E402
 
 PAGE = ('<script>var INLINE={"parks.json":{"parks":[["ABCD","Test Park",-100.0,40.0,100,2,"Utah"]]},'
         '"ne.json":{"parks":[],"roads":[1]}};</script>\n')
 T1, T2 = "2026-03-01T10:00:00Z", "2026-03-01T11:00:00Z"
 
 
-def inline(html):
-    return {k: json.loads(html[a:b]) for k, (a, b) in inline_spans(html).items()}
+def inline(html, root=None):
+    return page_data(html, root)
 
 
 def meta_of(html):
@@ -37,7 +37,7 @@ def stamped(**kw):
 
 @pytest.fixture(scope="module")
 def page():
-    return inline(read_text(str(ROOT / "index.html")))
+    return inline(read_text(str(ROOT / "index.html")), ROOT)
 
 
 def test_page_metadata_is_valid_and_current(page):
@@ -181,7 +181,7 @@ def run(script, root, *args):
 
 
 def check_page(root, did):
-    data = inline(read_text(str(root / "index.html")))
+    data = inline(read_text(str(root / "index.html")), root)
     meta = data.pop(metadata.META_KEY)
     assert metadata.problems(meta, data) == [] and metadata.stale(meta, data) == []
     return meta["datasets"][did], data

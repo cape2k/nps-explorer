@@ -20,7 +20,7 @@ schema. `features.park_records()` maps the arrays to these records, and `tests/t
 ## Identifier
 
 `code` must be unique across all units. JSON Schema checks its format, not uniqueness across records.
-It joins to `parks.json.vc`, `visit.json.parks`, and `properties.c` in boundaries and trail routes.
+The rows are stored in `data/parks.json` (see `docs/data-architecture.md`). It joins to `parks.json.vc`, `visit.json.parks`, and `properties.c` in boundaries and trail routes.
 
 ## Geography
 

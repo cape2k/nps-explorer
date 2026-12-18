@@ -21,7 +21,7 @@ import argparse, collections, json, math, os, sys
 
 import metadata
 from geometry import orient
-from inline_data import default_root, inline_spans, read_text, write_text
+from inline_data import default_root, inline_spans, page_data, read_text, write_text
 
 DECIMALS = 4
 
@@ -97,7 +97,7 @@ def main():
     spans = inline_spans(html)
     s, e = spans["ne.json"]
     ne = json.loads(html[s:e])
-    parks = {p[0]: p for p in json.loads(html[slice(*spans["parks.json"])])["parks"]}
+    parks = {p[0]: p for p in page_data(html, os.path.dirname(os.path.abspath(a.html)))["parks.json"]["parks"]}
     old = {f["properties"]["c"]: f for f in ne["parks"]}
 
     replaced, added, kept_old, skipped = [], [], [], []

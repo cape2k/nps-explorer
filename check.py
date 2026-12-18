@@ -14,7 +14,7 @@ import metadata
 import validate_geo
 import validate_links
 import validate_parks
-from inline_data import default_root, inline_spans, read_text
+from inline_data import default_root, inline_spans, page_data, read_text
 
 REQUIRED = ["parks.json", "geo.json", "ne.json"]
 
@@ -34,7 +34,10 @@ def main():
         spans = inline_spans(html)
     except Exception as e:
         sys.exit("FAIL: cannot parse the INLINE data block: %s" % e)
-    data = {k: json.loads(html[s:e]) for k, (s, e) in spans.items()}
+    try:
+        data = page_data(html, a.root)
+    except (OSError, ValueError) as e:
+        sys.exit("FAIL: cannot read the page data: %s" % e)
     for k in REQUIRED:
         if k not in data:
             bad("missing data entry %s" % k)

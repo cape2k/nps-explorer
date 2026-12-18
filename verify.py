@@ -16,7 +16,7 @@ import argparse, datetime, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 import metadata
-from inline_data import inline_spans, read_text
+from inline_data import page_data, read_text
 
 ROOT = Path(__file__).resolve().parent
 BROWSER_TESTS = ["--ignore=tests/test_app.py", "--ignore=tests/test_map_init.py"]
@@ -59,12 +59,12 @@ def assess_freshness(visit, meta, max_age, strict=False, today=None):
 
 def freshness(max_age, strict=False):
     html = read_text(str(ROOT / "index.html"))
-    spans = inline_spans(html)
-    load = lambda k: json.loads(html[slice(*spans[k])]) if k in spans else None
+    data = page_data(html, str(ROOT))
+    load = data.get
     ok, lines = assess_freshness(load("visit.json"), load(metadata.META_KEY), max_age, strict)
     meta = load(metadata.META_KEY)
     if meta is not None:
-        rest = {k: load(k) for k in spans if k != metadata.META_KEY}
+        rest = {k: v for k, v in data.items() if k != metadata.META_KEY}
         for did in metadata.stale(meta, rest):
             lines.append("warning: %s changed since stamped; run python3 metadata.py stamp %s" % (did, did))
     return ok, lines

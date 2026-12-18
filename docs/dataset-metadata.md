@@ -1,7 +1,7 @@
 # Dataset metadata
 
 Each dataset in the page can carry a record of where it came from, when, and which version it is.
-The records are one more `INLINE` entry, `meta.json`, in `index.html`. `app.js` does not read it, and no other
+The records are one more `INLINE` entry, `meta.json`, in `index.html`. The `parks` dataset's data is in `data/parks.json` (its `inlineKey` is still `parks.json`). `app.js` does not read it, and no other
 entry changes. The machine-readable definition is `schema/dataset-metadata.schema.json`. `metadata.py` holds the
 code and the rules that a schema cannot express.
 

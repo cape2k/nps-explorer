@@ -24,7 +24,7 @@ Standard library only.
 import argparse, datetime, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
 import metadata
-from inline_data import default_root, read_text, set_inline, write_text
+from inline_data import default_root, page_data, read_text, set_inline, write_text
 
 ROOT = default_root()  # folder with the page; change with --root
 PAGE = "index.html"
@@ -127,8 +127,7 @@ def main():
     html = read_text(a.html)
     if "var INLINE={" not in html:
         sys.exit("This does not look like the Find a park page.")
-    i = html.index("var INLINE=") + len("var INLINE=")
-    codes = {p[0] for p in json.JSONDecoder().raw_decode(html[i:])[0]["parks.json"]["parks"]}
+    codes = {p[0] for p in page_data(html, os.path.dirname(os.path.abspath(a.html)))["parks.json"]["parks"]}
 
     if a.parks_json:
         parks, alerts = load_files(a.parks_json), load_files(a.alerts_json or [])

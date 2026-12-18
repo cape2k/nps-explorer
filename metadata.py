@@ -22,7 +22,7 @@ import json
 import re
 import sys
 
-from inline_data import default_root, inline_spans, read_text, set_inline, write_text
+from inline_data import default_root, inline_spans, page_data, read_text, set_inline, write_text
 
 META_KEY = "meta.json"
 SCHEMA_VERSION = 1
@@ -200,13 +200,13 @@ def stale(meta, data):
     return out
 
 
-def init_page(html, now=None):
+def init_page(html, now=None, root=None):
     """Add an entry for every registered dataset that has none, from what the page already holds.
     Times the page never recorded stay null; visitor info has its snapshot date (its asof)."""
-    spans = inline_spans(html)
+    values = page_data(html, root)  # read first: stamping shifts offsets
     meta = read_meta(html)
-    todo = {did: json.loads(html[slice(*spans[spec["inlineKey"]])]) for did, spec in REGISTRY.items()
-            if did not in meta["datasets"] and spec["inlineKey"] in spans}  # read first: stamping shifts offsets
+    todo = {did: values[spec["inlineKey"]] for did, spec in REGISTRY.items()
+            if did not in meta["datasets"] and spec["inlineKey"] in values}
     for did, value in todo.items():
         taken = value.get("asof") if did == "visitor-info" else None
         html = stamp_dataset(html, did, value, retrieved_at=taken, now=now, last_updated=taken)
@@ -225,12 +225,11 @@ def main(argv=None):
     html = read_text(path)
     if a.command in ("init", "stamp"):
         if a.command == "init":
-            new = init_page(html)
+            new = init_page(html, root=a.root)
         else:
             if a.dataset not in REGISTRY:
                 sys.exit("stamp needs a dataset id: " + ", ".join(sorted(REGISTRY)))
-            spans = inline_spans(html)
-            value = json.loads(html[slice(*spans[REGISTRY[a.dataset]["inlineKey"]])])
+            value = page_data(html, a.root)[REGISTRY[a.dataset]["inlineKey"]]
             new = stamp_dataset(html, a.dataset, value, retrieved_at=a.retrieved, source_modified=a.source_modified)
         if new != html:
             write_text(path, new)
@@ -246,7 +245,7 @@ def main(argv=None):
                 did, e["version"], e["retrievedAt"] or "unknown", e["lastUpdated"] or "unknown",
                 e.get("sourceModified", "unknown"), e.get("recordCount", "-")))
         return
-    data = {k: json.loads(html[s:e]) for k, (s, e) in spans.items() if k != META_KEY}
+    data = {k: v for k, v in page_data(html, a.root).items() if k != META_KEY}
     errs = problems(meta, data)
     for did in stale(meta, data):
         print("note: %s changed since it was stamped; run: python metadata.py stamp %s" % (did, did))

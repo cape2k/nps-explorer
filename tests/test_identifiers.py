@@ -1,11 +1,14 @@
 """Every dataset joins on the NPS unit code (four capital letters). See docs/identifiers.md."""
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from inline_data import page_data  # noqa: E402
 HTML = (ROOT / "index.html").read_text(encoding="utf-8")
-DATA = json.JSONDecoder().raw_decode(HTML[HTML.index("var INLINE=") + len("var INLINE="):])[0]
+DATA = page_data(HTML, ROOT)
 APP = (ROOT / "app.js").read_text(encoding="utf-8")
 CODES = [p[0] for p in DATA["parks.json"]["parks"]]
 TABLES = ("TRL", "TRLBL", "NST", "NGT", "ZM")

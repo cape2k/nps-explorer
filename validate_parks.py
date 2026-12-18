@@ -414,7 +414,7 @@ def main(argv=None):
     report.count("parks.json", len(data["parks.json"]["parks"]))
     issues = validate(data)
     locate = lambda i: ("parks.json", i.where, i.code or i.name or "", i.field or "", i.message)
-    hint = "fix the listed rows in index.html (see docs/park-schema.md), then rerun python3 validate_parks.py"
+    hint = "fix the listed rows in data/parks.json (see docs/park-schema.md), then rerun python3 validate_parks.py"
     if issues:
         print("FAIL: %d problem(s) in the park records" % len(issues))
         for issue in issues:

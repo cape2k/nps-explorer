@@ -3,18 +3,36 @@
 This describes what the repository does now.
 
 ## Where data lives
-All app data is in `var INLINE={...}` in `index.html`.
+The park dataset is the file `data/parks.json`. All other app data is in `var INLINE={...}` in `index.html`.
+
+`parks.json` is the only entry stored outside the page (`EXTERNAL` in `inline_data.py`). `page_data(html, root)` returns every entry parsed, from the page or from that file, so the validators, scripts and tests do not care where an entry lives. An entry embedded in the page wins over the file.
 
 | Data | Stored as | Built by |
 |---|---|---|
-| Units | `parks.json.parks`, positional arrays | no script |
-| State bounding boxes | `parks.json.sb` | no script |
-| Visitor centers | `parks.json.vc[CODE]`, positional arrays | no script |
+| Units | `data/parks.json`, key `parks`, positional arrays | no script |
+| State bounding boxes | `data/parks.json`, key `sb` | no script |
+| Visitor centers | `data/parks.json`, `vc[CODE]`, positional arrays | no script |
 | Hours, fees, passes, alerts | `visit.json` with `asof` date | `add_visitor_info.py` |
 | Boundaries | `ne.json.parks`, list of GeoJSON Features | `add_boundaries.py` |
 | Basemap layers | the rest of `ne.json`, and `geo.json` | boundaries script leaves them as they are |
 | Trail routes | `trails.json`, FeatureCollection | `fetch_trails.py`, `add_trails.py` |
 | Trail types, labels, zoom | `TRL`, `TRLBL`, `NST`, `NGT`, `ZM` in `app.js` | edited by hand |
+
+## The park data file
+`data/parks.json` is one JSON object: `parks` (list, one unit per line), `vc` and `sb` (objects, one entry per line)
+and `info` (object). The rows and fields are the ones in `docs/park-schema.md`; moving them changed nothing in them.
+Edit it with any text editor, then run `python3 verify.py`. If you update it by script, write it with
+`inline_data.dumps_external()` so the one-record-per-line layout (and readable git diffs) stays.
+
+`app.js` loads it with `fetch("data/parks.json")` when the page starts. The other entries are read from the page
+as before. The page therefore has to be served over http(s) (`python3 -m http.server`); a page opened as a file
+shows "The park data cannot load when the page is opened as a file...". When loading fails the app shows a message
+and a Try again button on the loading panel, and the list says it could not be loaded. The messages are: could not
+be downloaded (network), could not be loaded (error 404 etc.), could not be read (not valid JSON), and incomplete
+(no units, `vc` or `sb`). The map, filters, search, sorting and shared links all start from this one load.
+
+An older `index.html` that still embeds `parks.json` can be converted with `python3 separate_parks.py` (it is
+safe to re-run and checks the file reads back identically).
 
 ## Dataset metadata
 Source, retrieval time, version and record count for each dataset are in `INLINE["meta.json"]`. See
@@ -53,7 +71,7 @@ WGS84, longitude then latitude. See `docs/geography.md`. A missing boundary or r
 2. Use real source records, with `source` filled in. Do not invent IDs, places or coordinates.
 3. Join on unit codes that already exist.
 4. Add a test that runs `features.problems()` on every record and checks that IDs are unique.
-5. Store it under its own `INLINE` key using `set_inline()` in `inline_data.py`. The app ignores a new key until
+5. Store it under its own `INLINE` key using `set_inline()` in `inline_data.py`, or, for a large dataset, as a file under `data/` listed in `EXTERNAL` in `inline_data.py`. The app ignores a new key until
    code is written to read it.
 
 ## Checks

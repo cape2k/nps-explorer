@@ -188,7 +188,9 @@ function loadFail(msg){
   $("loadMsg").textContent=msg;$("loadRetry").hidden=false;
   if(P.length)refreshList();
 }
+function dataError(msg){var e=new Error(msg);e.dataError=true;return e}
 function loadReason(e){
+  if(e&&e.dataError)return e.message;
   if(typeof maplibregl==="undefined")return navigator.onLine===false?"You are offline. The map needs a connection to start.":"The map library could not be downloaded. Check your connection, then try again.";
   if(e&&/webgl/i.test(e.message||""))return"This browser could not start the map because WebGL is off or unavailable.";
   return"The map could not start. Try again.";
@@ -959,9 +961,21 @@ function ui(){
   readUrl();
   new MutationObserver(function(){setTimeout(applyTheme,0)}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 }
-var json=function(r){if(!r.ok)throw new Error(r.status);return r.json()};
+/* Data: entries embedded in INLINE (geo, ne, trails, visit) are used as they are. parks.json is a separate file, data/parks.json, fetched
+   when the page starts; see docs/data-architecture.md. Every failure becomes a message the visitor can act on. */
+function fetchLocal(u){
+  if(Object.prototype.hasOwnProperty.call(INLINE,u))return Promise.resolve({ok:true,json:function(){return INLINE[u]}});
+  return fetch("data/"+u,{cache:"no-cache"}).catch(function(){
+    throw dataError(location.protocol==="file:"?"The park data cannot load when the page is opened as a file. Serve the folder (for example with python3 -m http.server) and open http://localhost:8000.":"The park data could not be downloaded. Check your connection, then try again.");
+  });
+}
+var json=function(r){
+  if(!r.ok)throw dataError("The park data could not be loaded (error "+r.status+"). Try again later.");
+  return Promise.resolve().then(function(){return r.json()}).catch(function(){throw dataError("The park data file could not be read. Try again later.")});
+};
 $("loadRetry").onclick=function(){location.reload()};$("tileRetry").onclick=retryTiles;
 fetchLocal("parks.json").then(json).then(function(d){
+  if(!d||!Array.isArray(d.parks)||!d.parks.length||!d.vc||typeof d.vc!=="object"||!d.sb||typeof d.sb!=="object")throw dataError("The park data is incomplete. Try again later.");
   P=d.parks;VC=d.vc;INFO=d.info||{};SB=d.sb;computeTiers();
   P.forEach(function(p){byCode[p[0]]=p});
   var seen={};P.forEach(function(p){var k=shortName(p[1]);seen[k]=(seen[k]||0)+1});

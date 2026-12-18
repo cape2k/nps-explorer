@@ -8,7 +8,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from inline_data import inline_spans
+from inline_data import inline_spans, page_data
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = "National Park Service"
@@ -68,4 +68,4 @@ def problems(item, unit_codes):
 
 def load(root=ROOT):
     html = (Path(root) / "index.html").read_text(encoding="utf-8")
-    return {key: json.loads(html[a:b]) for key, (a, b) in inline_spans(html).items()}
+    return page_data(html, str(root))

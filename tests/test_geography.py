@@ -7,9 +7,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from geometry import orient, signed_area  # noqa: E402
+from inline_data import page_data  # noqa: E402
 
 HTML = (ROOT / "index.html").read_text(encoding="utf-8")
-DATA = json.JSONDecoder().raw_decode(HTML[HTML.index("var INLINE=") + len("var INLINE="):])[0]
+DATA = page_data(HTML, ROOT)
 PARKS = DATA["parks.json"]["parks"]
 NE, GEO = DATA["ne.json"], DATA["geo.json"]
 AREAS, LINES = {"Polygon", "MultiPolygon"}, {"LineString", "MultiLineString"}

@@ -7,14 +7,29 @@
 Map tiles and fonts are blocked so results don't depend on those hosts; MapLibre itself loads from cdnjs.
 Set MAPLIBRE_JS to a local maplibre-gl.js to run fully offline.
 """
+import functools
+import http.server
 import os
 import re
+import threading
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
-PAGE = (Path(__file__).resolve().parent.parent / "index.html").as_uri()
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+# The park data is fetched from data/parks.json, which a file:// page cannot do, so the page is served from here.
+SERVER = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT)))
+threading.Thread(target=SERVER.serve_forever, daemon=True).start()
+BASE = "http://127.0.0.1:%d/" % SERVER.server_port
+PAGE = BASE + "index.html"
 DESKTOP = {"width": 1200, "height": 850}
 PHONE = {"width": 390, "height": 844}
 expect.set_options(timeout=20_000)
@@ -22,6 +37,8 @@ expect.set_options(timeout=20_000)
 
 def route(r):
     url, local = r.request.url, os.environ.get("MAPLIBRE_JS")
+    if url.startswith(BASE):
+        return r.continue_()
     if url.endswith("maplibre-gl.min.js"):
         return r.fulfill(path=local, content_type="text/javascript") if local else r.continue_()
     return r.abort()
@@ -202,3 +219,29 @@ def test_map_handles_units_with_and_without_boundaries(open_app):
         page.evaluate("h => location.hash = h", code)
         expect(page.locator("#card")).to_contain_text(name)
     assert not errors
+
+
+# ---- the park data file: failures are reported, not left as a blank page
+
+@pytest.mark.parametrize("status, body, message", [
+    (404, "not found", "could not be loaded (error 404)"),
+    (200, "{not json", "could not be read"),
+    (200, '{"parks": [], "vc": {}, "sb": {}}', "incomplete"),
+])
+def test_park_data_problems_show_a_message_and_retry(browser, status, body, message):
+    page = browser.new_context(viewport=DESKTOP).new_page()
+    page.route(re.compile(r"^https?:"), route)
+    page.route("**/data/parks.json", lambda r: r.fulfill(status=status, body=body, content_type="application/json"))
+    page.goto(PAGE)
+    expect(page.locator("#loadMsg")).to_contain_text(message)
+    expect(page.locator("#loadRetry")).to_be_visible()
+    expect(page.locator("#list .empty")).to_contain_text("park list could not be loaded")
+
+
+def test_park_data_request_failure_shows_a_message(browser):
+    page = browser.new_context(viewport=DESKTOP).new_page()
+    page.route(re.compile(r"^https?:"), route)
+    page.route("**/data/parks.json", lambda r: r.abort())
+    page.goto(PAGE)
+    expect(page.locator("#loadMsg")).to_contain_text("could not be downloaded")
+    expect(page.locator("#loadRetry")).to_be_visible()
