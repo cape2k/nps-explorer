@@ -945,7 +945,8 @@ function ui(){
         map.on("click","vcall",function(e){select(e.features[0].properties.c,true)});
       }
       map.setLayoutProperty("vcall","visibility","visible");
-      map.fitBounds([[-126,23.5],[-65.5,50]],{padding:pad(20),duration:reduce?0:700});
+      // Show the whole US only from a zoomed-out view; keep a close-up where it is.
+      if(map.getZoom()<5)map.fitBounds([[-126,23.5],[-65.5,50]],{padding:pad(20),duration:reduce?0:700});
     }else if(map.getLayer("vcall"))map.setLayoutProperty("vcall","visibility","none");
     writeUrl();
   };
