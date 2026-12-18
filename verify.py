@@ -7,7 +7,7 @@
 
 Runs, in order: pytest, JavaScript syntax (node check-js.mjs), check.py (page data and styles), validate_parks.py,
 validate_geo.py, validate_links.py, and a freshness check of the visitor-information snapshot. Data integrity
-failures exit 1. Stale (over --max-age days), missing or unreadable freshness only warns, unless
+failures exit 1, and so does a validator whose warning count rises above validation-baseline.json. Stale (over --max-age days), missing or unreadable freshness only warns, unless
 --strict-freshness or NPS_STRICT_FRESHNESS=1 makes it an error. Each step's output is shown only
 when it fails. A missing `node` skips the JS step with a note. Standard library only, apart from what the
 steps themselves need (see requirements-test.txt).
@@ -80,6 +80,22 @@ def counts(out):
     return (ok + bad, ok, bad, n.get("warning", 0) + n.get("warnings", 0)) if ok + bad else None
 
 
+def ceiling(results, baseline):
+    """(failed, lines). A validator whose warning count is above its baseline fails; below it, a note says to lower it."""
+    counts_by_name = {name: c for name, _, _, c in results if c}
+    failed, lines = False, []
+    for name, limit in sorted(baseline.items()):
+        c = counts_by_name.get(name)
+        if not c:
+            continue
+        if c[3] > limit:
+            failed = True
+            lines.append("FAIL: %s has %d warnings, above the baseline of %d (validation-baseline.json)" % (name, c[3], limit))
+        elif c[3] < limit:
+            lines.append("note: %s is down to %d warnings; lower its baseline from %d" % (name, c[3], limit))
+    return failed, lines
+
+
 def markdown_summary(results, lines, failed):
     """The summary as a Markdown table for the GitHub Actions run page."""
     rows = ["| Check | Status | Checks | Passed | Failed | Warnings |", "|---|---|---|---|---|---|"]
@@ -136,6 +152,16 @@ def main():
                 print("::%s title=Freshness::%s" % ("error" if l.startswith("FAIL") else "warning", l.split(": ", 1)[1]))
     results.append(("Freshness", "ok" if ok else "FAIL", "", (2, 2 if ok else 1, 0 if ok else 1, nwarn)))
     print("\n".join("   " + l for l in lines))
+    baseline_file = ROOT / "validation-baseline.json"
+    if baseline_file.is_file():
+        bad, extra = ceiling(results, json.loads(baseline_file.read_text(encoding="utf-8")))
+        results.append(("Warning ceiling", "FAIL" if bad else "ok", "", None))
+        print("\n".join("   " + l for l in extra))
+        lines += extra
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            for l in extra:
+                if l.startswith("FAIL"):
+                    print("::error title=Warning ceiling::" + l.split(": ", 1)[1])
     print("\nSummary")
     print("  %-24s %-5s %8s %7s %7s %5s  %s" % ("check", "", "checks", "passed", "failed", "warn", "time"))
     for name, status, note, c in results:

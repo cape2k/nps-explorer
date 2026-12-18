@@ -71,6 +71,8 @@ python3 verify.py
 
 One command for everything: the Python tests, JavaScript syntax, park schema, geographic data, dataset relationships and freshness of the visitor-information snapshot. It prints one line per check, shows details only for failures, and exits 1 if anything fails. `--skip-browser` leaves out the Playwright tests, `--fast` runs only the data checks. Install the dependencies first with `pip install -r requirements-check.txt` (pytest and jsonschema; `requirements-test.txt` adds Playwright). Stale (older than `--max-age` days, default 30), missing or unreadable visitor-information freshness is a warning; add `--strict-freshness` (or set `NPS_STRICT_FRESHNESS=1`) to make it an error.
 
+A validator whose warning count rises above `validation-baseline.json` also fails, so new data problems are caught without cleaning up the existing warnings; lower the numbers in that file as warnings are fixed.
+
 **CI.** `.github/workflows/check.yml` runs on pushes to `main`, on pull requests and by hand. The `verify` job runs `python3 verify.py --skip-browser` (Python tests, JavaScript syntax, `check.py`, park schema, geographic data, dataset relationships and freshness), and the `browser-tests` job runs the Playwright tests. Any data integrity failure fails the workflow; freshness only produces a warning annotation unless the repository variable `NPS_STRICT_FRESHNESS` is set to `1` (Settings > Secrets and variables > Actions > Variables).
 
 ## Checking the data

@@ -46,3 +46,13 @@ def test_markdown_summary_lists_checks_warnings_and_failures():
     assert "| Python tests | FAIL | - | - | - | - |" in md
     assert "- warning: stale" in md and "snapshot is 4 days old" not in md
     assert "FAILED: Python tests" in md
+
+
+def test_warning_ceiling():
+    results = [("Geographic data", "ok", "", (10, 10, 0, 5)), ("Dataset relationships", "ok", "", (10, 10, 0, 2))]
+    assert verify.ceiling(results, {"Geographic data": 5, "Dataset relationships": 2}) == (False, [])
+    bad, lines = verify.ceiling(results, {"Geographic data": 4})
+    assert bad and lines[0].startswith("FAIL: Geographic data has 5 warnings")
+    bad, lines = verify.ceiling(results, {"Dataset relationships": 3})
+    assert not bad and "lower its baseline" in lines[0]
+    assert verify.ceiling([("Geographic data", "FAIL", "", None)], {"Geographic data": 1}) == (False, [])
