@@ -698,7 +698,7 @@ function clearFilters(){
   $("q").value="";$("ac").hidden=true;$("q").setAttribute("aria-expanded","false");
   if(state.sel&&ready)clearSel(true,false);
   applyFilters(true);syncClear();
-  $("st").focus();
+  focusState(false);
 }
 function applyFilters(fit){
   if(!ready){refreshList();return}
@@ -731,7 +731,7 @@ function syncFromUrl(){
   writeUrl();
 }
 function focusItem(c){
-  var b=$("list").querySelector('button[data-c="'+c+'"]')||$("st");
+  var b=$("list").querySelector('button[data-c="'+c+'"]')||$("q");
   try{b.focus()}catch(e){}
 }
 function closeSel(){var c=state.sel;if(!c)return;clearSel(true,true);focusItem(c)}
@@ -897,6 +897,8 @@ var MB={min:"calc(112px + env(safe-area-inset-bottom,0px))",mid:"50%",max:"88%"}
 function mob(){return matchMedia("(max-width:760px)").matches}
 function pad(n){return mob()?{top:n,left:n,right:n,bottom:n+Math.round(innerHeight*.42)}:n}
 function sheet(v){var a=$("sheet");if(!a)return;if(typeof v==="number")v=SH[Math.max(0,Math.min(2,v))];a.dataset.sheet=v;var hb=$("handle");if(hb)hb.setAttribute("aria-label","Park list: "+{min:"collapsed",mid:"half height",max:"full height"}[v]+". Press to change size.");var mw=$("mapwrap");if(mw){mw.dataset.sheet=v;mw.style.setProperty("--mapb",MB[v])}}
+// On phones the state menu is hidden until the sheet is fully open: open it for "choose a state", otherwise focus the search box.
+function focusState(open){var s=$("st");if(!s.offsetParent){if(!open){$("q").focus();return}sheet("max")}s.focus()}
 function sheetStep(d){sheet(SH.indexOf($("sheet").dataset.sheet)+d)}
 function initSheet(){
   var h=$("handle"),y0=null,moved=false;
@@ -925,7 +927,7 @@ function ui(){
   $("sort").onchange=function(){setSort(this.value)};
   $("trRoutes").onchange=function(){state.routes=this.checked;syncTrails();writeUrl()};
   $("nearMe").onclick=function(){if(state.loc)locOff();else if(!state.locBusy)locate()};
-  $("locMsg").onclick=function(e){var b=e.target.closest("button[data-loc]");if(!b)return;if(b.dataset.loc==="retry")locate();else if(b.dataset.loc==="state"){setMsg("");$("st").focus()}};
+  $("locMsg").onclick=function(e){var b=e.target.closest("button[data-loc]");if(!b)return;if(b.dataset.loc==="retry")locate();else if(b.dataset.loc==="state"){setMsg("");focusState(true)}};
   $("vcAll").addEventListener("change",function(){setTimeout(syncClear,0)});
   $("q").addEventListener("input",showAc);
   $("q").addEventListener("keydown",function(e){
