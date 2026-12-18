@@ -276,7 +276,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
 .me{width:18px;height:18px;border-radius:50%;background:#2a6fdb;border:3px solid #fff;box-shadow:0 0 0 2px rgb(42 111 219/.35),0 1px 4px rgb(0 0 0/.45);pointer-events:none}
 .chk[hidden]{display:none}
 .lg-t{display:inline-block;width:18px;height:0;border-top:3px solid #1f6fb2;border-radius:2px;vertical-align:middle;margin-right:6px}
-.vi{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.vi{margin:0;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
 .vi h3{margin:0 0 6px}
 .vi h4{margin:14px 0 4px;font:600 .95rem var(--font-body);color:var(--brown)}
 .vi p{margin:4px 0}
@@ -301,6 +301,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
 .vi .amt{font-weight:700;white-space:nowrap}
 .vi .sub{font-size:.85rem;color:var(--muted)}
 .vi .more{font-size:.88rem;margin-top:10px}
+.card>.more{margin:0}
 .vctag{display:inline-block;font:700 .72rem var(--font-body);color:var(--bad);border:1px solid currentColor;border-radius:999px;padding:0 7px;margin-left:4px;vertical-align:1px;white-space:nowrap}
 .maplibregl-popup-content .vctag{color:inherit}
 /* visitor-center markers: own colour (white glyph on orange; dark glyph on amber in dark mode) */
