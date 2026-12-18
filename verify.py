@@ -10,7 +10,7 @@ validate_links.py, and a freshness check of the visitor-information snapshot. Ea
 when it fails. A missing `node` skips the JS step with a note. Standard library only, apart from what the
 steps themselves need (see requirements-test.txt).
 """
-import argparse, datetime, json, shutil, subprocess, sys, time
+import argparse, datetime, json, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 import metadata
@@ -49,6 +49,16 @@ def freshness(max_age):
     return ok, lines
 
 
+def counts(out):
+    """(checks, passed, failed, warnings) from a step's output: the report.py summary line or pytest's last line."""
+    m = re.search(r"checks (\d+) \| passed (\d+) \| failed (\d+) \| errors \d+ \| warnings (\d+)", out)
+    if m:
+        return tuple(int(x) for x in m.groups())
+    n = {k: int(v) for v, k in re.findall(r"(\d+) (passed|failed|error|errors|warnings?)\b", out.splitlines()[-1] if out else "")}
+    ok, bad = n.get("passed", 0), n.get("failed", 0) + n.get("error", 0) + n.get("errors", 0)
+    return (ok + bad, ok, bad, n.get("warning", 0) + n.get("warnings", 0)) if ok + bad else None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fast", action="store_true", help="skip pytest")
@@ -65,26 +75,33 @@ def main():
               ("Dataset relationships", [py, "validate_links.py"])]
     results = []
     if not shutil.which("node"):
-        results.append(("JavaScript syntax", "SKIP", "node not installed"))
+        results.append(("JavaScript syntax", "SKIP", "node not installed", None))
     for name, cmd in steps:
         print("-> %s ..." % name, flush=True)
         t = time.time()
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
         out = (r.stdout + r.stderr).strip()
-        results.append((name, "ok" if r.returncode == 0 else "FAIL", "%.1fs" % (time.time() - t)))
+        results.append((name, "ok" if r.returncode == 0 else "FAIL", "%.1fs" % (time.time() - t), counts(out)))
+        notes = [l for l in out.splitlines() if l.startswith("::")]  # GitHub annotations are always passed on
         if r.returncode:
-            print(out + "\n")
+            print("\n".join(l for l in out.splitlines() if not l.startswith("::")) + "\n")
+        if notes:
+            print("\n".join(notes))
     print("-> Freshness ...", flush=True)
     try:
         ok, lines = freshness(a.max_age)
     except Exception as e:  # unreadable page etc.
         ok, lines = False, ["could not check: %s" % e]
-    results.append(("Freshness", "ok" if ok else "FAIL", ""))
+    nwarn = sum(l.startswith("warning") for l in lines)
+    results.append(("Freshness", "ok" if ok else "FAIL", "", (2, 2 if ok else 1, 0 if ok else 1, nwarn)))
     print("\n".join("   " + l for l in lines))
     print("\nSummary")
-    for name, status, note in results:
-        print("  %-24s %-5s %s" % (name, status, note))
-    failed = [n for n, s, _ in results if s == "FAIL"]
+    print("  %-24s %-5s %8s %7s %7s %5s  %s" % ("check", "", "checks", "passed", "failed", "warn", "time"))
+    for name, status, note, c in results:
+        print("  %-24s %-5s %8s %7s %7s %5s  %s" % ((name, status) + (tuple(c) if c else ("-",) * 4) + (note,)))
+    known = [c for *_, c in results if c]
+    print("  %-24s %-5s %8d %7d %7d %5d" % (("total", "") + tuple(sum(c[i] for c in known) for i in range(4))))
+    failed = [r[0] for r in results if r[1] == "FAIL"]
     print("\n%s" % ("FAILED: " + ", ".join(failed) if failed else "All checks passed."))
     return 1 if failed else 0
 

@@ -27,6 +27,7 @@ import unicodedata
 from typing import NamedTuple, Optional, Union
 
 import features
+import report
 
 # The 50 states, the District of Columbia and the five inhabited territories, spelled as the data spells them.
 PLACES = (
@@ -409,13 +410,19 @@ def main(argv=None):
     ap.add_argument("--root", default=str(features.ROOT), help="folder with index.html (default: this script's folder)")
     args = ap.parse_args(argv)
     data = features.load(args.root)
+    report.reset()
+    report.count("parks.json", len(data["parks.json"]["parks"]))
     issues = validate(data)
+    locate = lambda i: ("parks.json", i.where, i.code or i.name or "", i.field or "", i.message)
+    hint = "fix the listed rows in index.html (see docs/park-schema.md), then rerun python3 validate_parks.py"
     if issues:
         print("FAIL: %d problem(s) in the park records" % len(issues))
         for issue in issues:
             print("  " + str(issue))
+        report.finish("validate_parks", issues, [], locate, hint)
         return 1
     print("OK: %d park records match schema/park.schema.json" % len(data["parks.json"]["parks"]))
+    report.finish("validate_parks", [], [], locate, hint)
     return 0
 
 

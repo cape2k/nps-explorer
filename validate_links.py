@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import features
+import report
 import validate_parks
 from inline_data import inline_spans, read_text
 
@@ -391,11 +392,15 @@ def duplicate_keys(html):
 def validate_repository(root):
     """(issues, coverage lines) for the page, app.js and the source files under `root`."""
     root = Path(root)
+    report.reset()
     html = read_text(root / "index.html")
     parks, linked, trails = _validate(features.load(root), read_text(root / "app.js"))
     _boundary_source(parks, root, linked["boundaries"])
     _route_files(parks, root, linked["trail-routes"], trails)
     total = len(parks.rows)
+    for name, found in linked.items():
+        if found is not None:
+            report.count(name, len(found))
     coverage = ["%s: %d of %d units" % (name, len(found), total)
                 for name, found in linked.items() if found is not None and name != "trail-routes"]
     coverage.append("trail-routes: %d of %d trail units" % (len(linked["trail-routes"]), len(trails)))
@@ -432,6 +437,11 @@ def _report(issues, coverage, list_warnings):
             more = ", ... (--warnings lists all)" if len(who) > 8 else ""
             print("WARNING [%s] %s: %d x %s: %s%s" % (kind, dataset, len(who), text, ", ".join(who[:8]), more))
     print("%s: %d error(s), %d warning(s)" % ("FAIL" if errors else "OK", len(errors), len(warnings)))
+    # records examined = records that linked + records with an error (a record that fails to link is not in `linked`)
+    bad = {(i.dataset, i.where) for i in errors}
+    report.finish("validate_links", errors, warnings, lambda i: (i.dataset, i.where, i.code, "", i.message),
+                  "fix the listed records so their unit codes exist (see docs/identifiers.md), then rerun python3 validate_links.py",
+                  checked=sum(report.CHECKED.values()) + len(bad))
     return 1 if errors else 0
 
 

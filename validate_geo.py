@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import features
+import report
 import validate_parks
 from geometry import signed_area
 
@@ -346,6 +347,7 @@ def validate_collection(doc, profile, dataset=None, unit_names=None):
     if not isinstance(rows, list) or not rows:
         add(ERROR, None, None, "needs a non-empty array of features")
         return issues
+    report.count(dataset, len(rows))
 
     items, seen = [], {}
     for i, item in enumerate(rows):
@@ -449,6 +451,8 @@ def _report(issues, list_warnings, limit=50):
             print("WARNING %s: %d feature(s): %s; first: %s %s" % (dataset, len(found), text.strip(),
                                                                   found[0].where, found[0].feature))
     print("%s: %d error(s), %d warning(s)" % ("FAIL" if errors else "OK", len(errors), len(warnings)))
+    report.finish("validate_geo", errors, warnings, lambda i: (i.dataset, i.where, i.feature, "", i.message),
+                  "fix the listed features (see docs/geography.md); source files are replaced with add_boundaries.py / add_trails.py, then rerun python3 validate_geo.py")
     return 1 if errors else 0
 
 
@@ -461,6 +465,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if bool(a.files) != bool(a.profile):
         ap.error("give both FILE and --as, or neither")
+    report.reset()
     data = features.load(a.root)
     names = _unit_names(data)
     if a.files:
