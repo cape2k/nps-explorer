@@ -19,6 +19,7 @@ Standard library only.
 """
 import argparse, collections, json, math, os, sys
 
+import metadata
 from geometry import orient
 from inline_data import default_root, inline_spans, read_text, write_text
 
@@ -77,6 +78,8 @@ def main():
     ap.add_argument("--html", help="page to update (default ROOT/index.html)")
     ap.add_argument("-o", "--out", help="write here instead of updating the page")
     ap.add_argument("--dry-run", action="store_true", help="report only, write nothing")
+    ap.add_argument("--retrieved", help="when the source file was downloaded (UTC YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ); recorded as unknown if omitted")
+    ap.add_argument("--source-modified", help="when the NPS says it last changed the layer, if known (UTC)")
     a = ap.parse_args()
     a.source = a.source or os.path.join(a.root, "nps-boundary.json")
     a.html = a.html or os.path.join(a.root, "index.html")
@@ -142,6 +145,7 @@ def main():
         return
     blob = json.dumps(ne, separators=(",", ":"), ensure_ascii=False)
     out = html[:s] + blob + html[e:]
+    out = metadata.stamp_dataset(out, "boundaries", ne, retrieved_at=a.retrieved, source_modified=a.source_modified)
     write_text(a.out or a.html, out)
     print("ne.json %d KB -> %d KB; wrote %s" % ((e - s) // 1024, len(blob) // 1024, a.out or a.html))
 

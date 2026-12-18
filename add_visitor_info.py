@@ -12,7 +12,8 @@ Offline, from API responses you saved earlier (the JSON body of /parks and /aler
     python add_visitor_info.py --parks-json parks1.json parks2.json --alerts-json alerts1.json
 
 The key is sent in the X-Api-Key header and is never written into the page.
-The snapshot is stamped with today's date. The page shows that date on every park card and warns
+The snapshot is stamped with today's date, and dataset metadata (retrieval time, version, record count;
+see docs/dataset-metadata.md) is recorded in the page too. The page shows that date on every park card and warns
 when the snapshot is more than a week old, so re-run this script to refresh it.
 
 Each park record that is kept looks like  {"a":[alerts], "h":[hour sets], "f":[entrance fees], "p":[passes]}.
@@ -22,6 +23,7 @@ Standard library only.
 """
 import argparse, datetime, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
+import metadata
 from inline_data import default_root, read_text, set_inline, write_text
 
 ROOT = default_root()  # folder with the page; change with --root
@@ -112,8 +114,11 @@ def main():
     ap.add_argument("--parks-json", nargs="+")
     ap.add_argument("--alerts-json", nargs="+")
     ap.add_argument("--base", default="https://developer.nps.gov/api/v1")
-    ap.add_argument("--asof", default=datetime.date.today().isoformat(), help="snapshot date (default today); use the date the saved responses were taken")
+    ap.add_argument("--asof", help="snapshot date (default today); use the date the saved responses were taken")
+    ap.add_argument("--source-modified", help="when the NPS says it last changed the data, if known (UTC YYYY-MM-DD)")
     a = ap.parse_args()
+    given_asof = a.asof
+    a.asof = a.asof or datetime.date.today().isoformat()
 
     a.html = a.html or os.path.join(a.root, PAGE)
     a.out = a.out or a.html
@@ -155,8 +160,12 @@ def main():
     for r in out.values():
         r["a"].sort(key=lambda x: x["l"], reverse=True)
 
-    blob = json.dumps({"asof": a.asof, "parks": out}, separators=(",", ":"), ensure_ascii=False)
+    snapshot = {"asof": a.asof, "parks": out}
+    blob = json.dumps(snapshot, separators=(",", ":"), ensure_ascii=False)
     html, replaced = set_inline(html, "visit.json", blob)
+    # Retrieved now when fetched live; for saved responses only the date the caller gave is known.
+    retrieved = given_asof or (None if a.parks_json else metadata.utc_now())
+    html = metadata.stamp_dataset(html, "visitor-info", snapshot, retrieved_at=retrieved, source_modified=a.source_modified)
     write_text(a.out, html)
     print("Embedded %d of %d units (%d alerts), %d KB, snapshot dated %s -> %s" % (len(out), len(codes), n_alerts, len(blob) // 1024, a.asof, a.out))
     print("Units with no record (card says 'no information in this snapshot'): %d" % (len(codes) - len(out)))

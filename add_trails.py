@@ -24,6 +24,7 @@ Standard library only.
 """
 import argparse, glob, json, math, os, re, sys
 
+import metadata
 from inline_data import default_root, read_text, set_inline, write_text
 
 ROOT = default_root()  # folder with the page and routes/; change with --root
@@ -99,6 +100,8 @@ def main():
     ap.add_argument("inputs", nargs="*", help="GeoJSON files or folders (default ROOT/routes)")
     ap.add_argument("-o", "--out", help="output html path (default: update the page in place)")
     ap.add_argument("--root", default=ROOT, help="folder for default input/output (default %s)" % ROOT)
+    ap.add_argument("--retrieved", help="when the routes were downloaded (UTC); default: the oldest retrievedAt that fetch_trails.py saved in the files, else unknown")
+    ap.add_argument("--source-modified", help="when the NPS says it last changed the routes, if known (UTC)")
     ap.add_argument("--tolerance", type=float, default=0.0015, help="simplification in degrees (default 0.0015, about 150 m)")
     a = ap.parse_args()
 
@@ -120,6 +123,7 @@ def main():
         sys.exit("No GeoJSON files found.")
 
     routes = {}  # code -> list of lines
+    stamps = []  # retrievedAt of each file that supplied routes (None if the file has none)
     for f in files:
         try:
             doc = json.load(open(f, encoding="utf-8"))
@@ -128,6 +132,7 @@ def main():
         feats = doc["features"] if doc.get("type") == "FeatureCollection" else [doc] if doc.get("type") == "Feature" else [{"type": "Feature", "properties": {}, "geometry": doc}]
         stem = re.match(r"[A-Za-z]+", os.path.basename(f))
         fcode = stem.group(0).lower() if stem else ""
+        used = False
         for ft in feats:
             code = str((ft.get("properties") or {}).get("c") or fcode).lower()
             if code not in valid:
@@ -139,6 +144,9 @@ def main():
                     sys.exit("%s: %s" % (f, e))
                 if cl:
                     routes.setdefault(code.upper(), []).append(cl)
+                    used = True
+        if used:
+            stamps.append(doc.get("retrievedAt") if isinstance(doc, dict) else None)
 
     if not routes:
         sys.exit("No usable routes were found.")
@@ -147,6 +155,8 @@ def main():
         for c, ls in sorted(routes.items())]}
     blob = json.dumps(fc, separators=(",", ":"))
     html, replaced = set_inline(html, "trails.json", blob)
+    retrieved = a.retrieved or (min(stamps) if stamps and all(stamps) else None)
+    html = metadata.stamp_dataset(html, "trails", fc, retrieved_at=retrieved, source_modified=a.source_modified)
     write_text(a.out, html)
 
     print("%s %d trails, %d KB of route data -> %s" % ("Replaced routes with" if replaced else "Embedded", len(routes), len(blob) // 1024, a.out))

@@ -16,6 +16,8 @@ Standard library only.
 """
 import argparse, json, os, sys, urllib.parse, urllib.request
 
+import metadata
+
 ROOT = os.path.dirname(os.path.abspath(__file__))  # default folder; change with --root
 
 A = "https://services1.arcgis.com/fBc8EJBxQRMcHlei/ArcGIS/rest/services/"
@@ -64,7 +66,8 @@ def main():
             feats = fetch(url)
             if not feats:
                 raise RuntimeError("no features returned")
-            json.dump({"type": "FeatureCollection", "features": feats}, open(os.path.join(a.out, code + ".geojson"), "w"))
+            # retrievedAt and sourceUrl are GeoJSON foreign members; add_trails.py records the oldest retrievedAt.
+            json.dump({"type": "FeatureCollection", "features": feats, "retrievedAt": metadata.utc_now(), "sourceUrl": url}, open(os.path.join(a.out, code + ".geojson"), "w"))
             print("%s: %d features" % (code, len(feats)))
             ok += 1
         except Exception as e:

@@ -16,6 +16,10 @@ All app data is in `var INLINE={...}` in `index.html`.
 | Trail routes | `trails.json`, FeatureCollection | `fetch_trails.py`, `add_trails.py` |
 | Trail types, labels, zoom | `TRL`, `TRLBL`, `NST`, `NGT`, `ZM` in `app.js` | edited by hand |
 
+## Dataset metadata
+Source, retrieval time, version and record count for each dataset are in `INLINE["meta.json"]`. See
+`docs/dataset-metadata.md`. The app ignores it.
+
 ## Canonical park records
 See `docs/park-schema.md`. Required: `code`, `name`, `lng`, `lat`, `acres` (may be `null`), `group`, `state`.
 Optional: `otherStates`. It is a view of the stored arrays, not a second copy.

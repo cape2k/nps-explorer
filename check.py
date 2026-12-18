@@ -10,6 +10,7 @@ Standard library only.
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile
 
+import metadata
 import validate_geo
 import validate_links
 import validate_parks
@@ -72,6 +73,16 @@ def main():
     if v:
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(v.get("asof", ""))):
             bad("visit.json asof %r is not YYYY-MM-DD" % v.get("asof"))
+
+    meta = data.get(metadata.META_KEY)
+    if meta is None:
+        print("note: no dataset metadata in the page; run python3 metadata.py init")
+    else:
+        rest = {k: x for k, x in data.items() if k != metadata.META_KEY}
+        for issue in metadata.problems(meta, rest):
+            bad("dataset metadata: %s" % issue)
+        for did in metadata.stale(meta, rest):
+            print("note: %s changed since its metadata was stamped; run python3 metadata.py stamp %s" % (did, did))
 
     css = read_text(os.path.join(a.root, "styles.css")).replace("\r\n", "\n")
     blocks = [
