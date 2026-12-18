@@ -5,12 +5,14 @@
     python3 verify.py --skip-browser  # leave out the Playwright browser tests (no browser install needed)
     python3 verify.py --fast          # data checks only, no pytest
 
-Runs, in order: pytest, JavaScript syntax (node check-js.mjs), validate_parks.py, validate_geo.py,
-validate_links.py, and a freshness check of the visitor-information snapshot. Each step's output is shown only
+Runs, in order: pytest, JavaScript syntax (node check-js.mjs), check.py (page data and styles), validate_parks.py,
+validate_geo.py, validate_links.py, and a freshness check of the visitor-information snapshot. Data integrity
+failures exit 1. Stale (over --max-age days), missing or unreadable freshness only warns, unless
+--strict-freshness or NPS_STRICT_FRESHNESS=1 makes it an error. Each step's output is shown only
 when it fails. A missing `node` skips the JS step with a note. Standard library only, apart from what the
 steps themselves need (see requirements-test.txt).
 """
-import argparse, datetime, json, re, shutil, subprocess, sys, time
+import argparse, datetime, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 import metadata
@@ -20,32 +22,51 @@ ROOT = Path(__file__).resolve().parent
 BROWSER_TESTS = ["--ignore=tests/test_app.py", "--ignore=tests/test_map_init.py"]
 
 
-def freshness(max_age):
-    """(ok, lines). Visitor info older than 7 days is a warning (the page warns too); older than max_age fails."""
-    html = read_text(str(ROOT / "index.html"))
-    spans = inline_spans(html)
-    load = lambda k: json.loads(html[slice(*spans[k])]) if k in spans else None
-    visit, meta = load("visit.json"), load(metadata.META_KEY)
+def assess_freshness(visit, meta, max_age, strict=False, today=None):
+    """(ok, lines). A missing, unreadable, or stale (older than max_age days) visitor snapshot is a warning, and an
+    error only when strict. Older than 7 days always warns (the page warns visitors too)."""
+    today = today or datetime.datetime.now(datetime.timezone.utc).date()
+    lines, ok = [], True
+
+    def problem(msg):
+        nonlocal ok
+        if strict:
+            ok = False
+        lines.append(("FAIL: " if strict else "warning: ") + msg)
+
+    try:
+        asof = datetime.date.fromisoformat(visit["asof"]) if visit else None
+    except (KeyError, TypeError, ValueError):
+        asof = None
+        problem("visit.json has no readable asof date (freshness unknown)")
     if not visit:
-        return False, ["visit.json is missing"]
-    today, lines, ok = datetime.datetime.now(datetime.timezone.utc).date(), [], True
-    asof = datetime.date.fromisoformat(visit["asof"])
-    age = (today - asof).days
-    lines.append("visitor info snapshot %s is %d day(s) old" % (asof, age))
-    if age > max_age:
-        ok = False
-        lines.append("FAIL: older than %d days; run add_visitor_info.py" % max_age)
-    elif age > 7:
-        lines.append("warning: older than 7 days; the page warns visitors")
+        problem("visit.json is missing (freshness unknown)")
+    elif asof:
+        age = (today - asof).days
+        lines.append("visitor info snapshot %s is %d day(s) old" % (asof, age))
+        if age > max_age:
+            problem("visitor info is older than %d days; run add_visitor_info.py" % max_age)
+        elif age > 7:
+            lines.append("warning: older than 7 days; the page warns visitors")
     if meta is None:
         lines.append("warning: no dataset metadata; run python3 metadata.py init")
     else:
-        rest = {k: load(k) for k in spans if k != metadata.META_KEY}
-        for did in metadata.stale(meta, rest):
-            lines.append("warning: %s changed since stamped; run python3 metadata.py stamp %s" % (did, did))
         for did, e in sorted(meta["datasets"].items()):
             if e["retrievedAt"] is None:
                 lines.append("note: %s retrieval time not recorded" % did)
+    return ok, lines
+
+
+def freshness(max_age, strict=False):
+    html = read_text(str(ROOT / "index.html"))
+    spans = inline_spans(html)
+    load = lambda k: json.loads(html[slice(*spans[k])]) if k in spans else None
+    ok, lines = assess_freshness(load("visit.json"), load(metadata.META_KEY), max_age, strict)
+    meta = load(metadata.META_KEY)
+    if meta is not None:
+        rest = {k: load(k) for k in spans if k != metadata.META_KEY}
+        for did in metadata.stale(meta, rest):
+            lines.append("warning: %s changed since stamped; run python3 metadata.py stamp %s" % (did, did))
     return ok, lines
 
 
@@ -63,7 +84,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fast", action="store_true", help="skip pytest")
     ap.add_argument("--skip-browser", action="store_true", help="pytest without the Playwright browser tests")
-    ap.add_argument("--max-age", type=int, default=30, help="days before a stale visitor snapshot fails (default 30)")
+    ap.add_argument("--max-age", type=int, default=30, help="days before a visitor snapshot counts as stale (default 30)")
+    ap.add_argument("--strict-freshness", action="store_true",
+                    default=os.environ.get("NPS_STRICT_FRESHNESS", "").lower() in ("1", "true", "yes"),
+                    help="fail, not warn, when the snapshot is stale, missing or unreadable (or set NPS_STRICT_FRESHNESS=1)")
     a = ap.parse_args()
     py = sys.executable
     steps = []
@@ -71,7 +95,7 @@ def main():
         steps.append(("Python tests", [py, "-m", "pytest", "-q", "tests"] + (BROWSER_TESTS if a.skip_browser else [])))
     if shutil.which("node"):
         steps.append(("JavaScript syntax", ["node", "check-js.mjs"]))
-    steps += [("Park schema", [py, "validate_parks.py"]), ("Geographic data", [py, "validate_geo.py"]),
+    steps += [("Page integrity", [py, "check.py"]), ("Park schema", [py, "validate_parks.py"]), ("Geographic data", [py, "validate_geo.py"]),
               ("Dataset relationships", [py, "validate_links.py"])]
     results = []
     if not shutil.which("node"):
@@ -89,10 +113,14 @@ def main():
             print("\n".join(notes))
     print("-> Freshness ...", flush=True)
     try:
-        ok, lines = freshness(a.max_age)
+        ok, lines = freshness(a.max_age, a.strict_freshness)
     except Exception as e:  # unreadable page etc.
         ok, lines = False, ["could not check: %s" % e]
     nwarn = sum(l.startswith("warning") for l in lines)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        for l in lines:
+            if l.startswith(("warning", "FAIL")):
+                print("::%s title=Freshness::%s" % ("error" if l.startswith("FAIL") else "warning", l.split(": ", 1)[1]))
     results.append(("Freshness", "ok" if ok else "FAIL", "", (2, 2 if ok else 1, 0 if ok else 1, nwarn)))
     print("\n".join("   " + l for l in lines))
     print("\nSummary")

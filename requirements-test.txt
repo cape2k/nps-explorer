@@ -1,3 +1,2 @@
-pytest==9.2.0
+-r requirements-check.txt
 playwright==1.63.0
-jsonschema==4.26.0

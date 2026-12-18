@@ -69,7 +69,9 @@ Units split across several features are merged, and the report lists any shape w
 python3 verify.py
 ```
 
-One command for everything: the Python tests, JavaScript syntax, park schema, geographic data, dataset relationships and freshness of the visitor-information snapshot. It prints one line per check, shows details only for failures, and exits 1 if anything fails. `--skip-browser` leaves out the Playwright tests, `--fast` runs only the data checks. Install the test dependencies first with `pip install -r requirements-test.txt`.
+One command for everything: the Python tests, JavaScript syntax, park schema, geographic data, dataset relationships and freshness of the visitor-information snapshot. It prints one line per check, shows details only for failures, and exits 1 if anything fails. `--skip-browser` leaves out the Playwright tests, `--fast` runs only the data checks. Install the dependencies first with `pip install -r requirements-check.txt` (pytest and jsonschema; `requirements-test.txt` adds Playwright). Stale (older than `--max-age` days, default 30), missing or unreadable visitor-information freshness is a warning; add `--strict-freshness` (or set `NPS_STRICT_FRESHNESS=1`) to make it an error.
+
+**CI.** `.github/workflows/check.yml` runs on pushes to `main`, on pull requests and by hand. The `verify` job runs `python3 verify.py --skip-browser` (Python tests, JavaScript syntax, `check.py`, park schema, geographic data, dataset relationships and freshness), and the `browser-tests` job runs the Playwright tests. Any data integrity failure fails the workflow; freshness only produces a warning annotation unless the repository variable `NPS_STRICT_FRESHNESS` is set to `1` (Settings > Secrets and variables > Actions > Variables).
 
 ## Checking the data
 
@@ -104,6 +106,7 @@ For a quick syntax-only check of the page's JavaScript (`app.js` and the scripts
 | `add_boundaries.py` | Embeds park boundary polygons in the page (source: `nps-boundary.json`) |
 | `add_visitor_info.py` | Embeds a snapshot of hours, fees and alerts in the page |
 | `verify.py` | Runs all checks with one command (`python3 verify.py`) |
+| `verify.py` | Runs every check below with one command (what CI runs) |
 | `check.py` | Sanity-checks the embedded data and page script |
 | `validate_parks.py` | Validates park records against `schema/park.schema.json` (run by `check.py`) |
 | `validate_geo.py` | Validates boundaries, trail routes and shared features (run by `check.py`) |

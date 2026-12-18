@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dataset-metadata.schema.json",
+  "title": "Dataset metadata (INLINE[\"meta.json\"])",
+  "description": "Where each dataset in the page came from, when, and which version it is. See docs/dataset-metadata.md. The rules that need more than a schema (time order, recordCount against the data) are in metadata.py.",
+  "type": "object",
+  "required": ["schemaVersion", "datasets"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "datasets": {"type": "object", "additionalProperties": {"$ref": "#/$defs/dataset"}}
+  },
+  "$defs": {
+    "time": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}Z)?$", "description": "UTC: YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ"},
+    "dataset": {
+      "type": "object",
+      "required": ["name", "inlineKey", "source", "version", "retrievedAt", "lastUpdated", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "description": "Dataset name"},
+        "inlineKey": {"type": "string", "minLength": 1, "description": "INLINE entry that holds the data"},
+        "path": {"type": "array", "items": {"type": "string"}, "description": "Keys inside that entry that select the dataset; omitted when it is the whole entry"},
+        "source": {
+          "type": "object",
+          "required": ["name"],
+          "additionalProperties": false,
+          "properties": {"name": {"type": "string", "minLength": 1}, "url": {"type": "string", "pattern": "^https?://\\S+$"}}
+        },
+        "version": {"type": "string", "pattern": "^\\d{4}\\.\\d{2}\\.\\d{2}(\\.\\d+)?$", "description": "Calendar version of the content"},
+        "retrievedAt": {"oneOf": [{"$ref": "#/$defs/time"}, {"type": "null"}], "description": "When the data was fetched from its source; null = not recorded"},
+        "lastUpdated": {"oneOf": [{"$ref": "#/$defs/time"}, {"type": "null"}], "description": "Last successful update of the dataset here; null = not recorded"},
+        "sourceModified": {"$ref": "#/$defs/time", "description": "When the source says it published or changed the data; left out when unknown"},
+        "recordCount": {"type": "integer", "minimum": 0},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Hash of the dataset's canonical JSON"}
+      }
+    }
+  }
+}
