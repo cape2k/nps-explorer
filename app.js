@@ -4,6 +4,8 @@ var SHORT=["National parks","Monuments","Historic sites","Recreation areas","Oth
 var NST={APPA:1,IATR:1,NATT:1,NEEN:1,NOCO:1,POHE:1},NGT={IAFL:1},ZM={PARA:8.5,ALEU:6,VICR:9.5,AMME:11};
 var TRL={"IAFL":5.5,"APPA":5,"IATR":6.8,"NATT":7,"NEEN":7.5,"NOCO":4.8,"POHE":6.5,"ALKA": 8.5, "BUOV": 5.5, "CALI": 5, "CAJO": 6.3, "ELCA": 6.5, "ELTE": 5.8, "JUBA": 6.3, "LECL": 4.8, "MOPI": 5.5, "OLSP": 5.3, "OREG": 5, "OVVI": 7, "POEX": 5, "SAFE": 5.5, "SEMO": 9, "STSP": 7.5, "TRTE": 5.2, "WARO": 5.8},TRLBL={"IAFL":"Ice Age Floods Trail","AMME":"American Memorial Park","CIBS":"Carlisle Indian School","DSDS":"Desert Storm Memorial","LOEA":"Tenement Museum","ALEU":"Aleutian WWII","APPA":"Appalachian Trail","IATR":"Ice Age Trail","NATT":"Natchez Trace Trail","NEEN":"New England Trail","NOCO":"North Country Trail","POHE":"Potomac Heritage Trail","ALKA": "Ala Kahakai Trail", "BUOV": "Butterfield Overland Trail", "CALI": "California Trail", "CAJO": "Captain John Smith Trail", "ELCA": "Camino Real de Tierra Adentro", "ELTE": "Camino Real de los Tejas", "JUBA": "Anza Trail", "LECL": "Lewis & Clark Trail", "MOPI": "Mormon Pioneer Trail", "OLSP": "Old Spanish Trail", "OREG": "Oregon Trail", "OVVI": "Overmountain Victory Trail", "POEX": "Pony Express Trail", "SAFE": "Santa Fe Trail", "SEMO": "Selma to Montgomery Trail", "STSP": "Star-Spangled Banner Trail", "TRTE": "Trail of Tears", "WARO": "Washington-Rochambeau Route"};
 var DR=/\b(National (?:Historical Park and (?:Ecological )?Preserve|Historical Park|Historic Site|Military Park|Battlefield Park|Battlefield Site|Battlefield|Recreation Area|Park & Preserve|Monument & Preserve|Monument|Memorial Parkway|Memorial|Seashore|Lakeshore|Preserve|Scenic Riverways|Scenic Riverway|Scenic River|Wild and Scenic River|River & Recreation Area|Recreational River|River|Reserve|Historical Reserve|Historic Area|Park))$/;function desig(p){var m=DR.exec(p[1]);return m?m[1]:""}
+// "(434) 352-8987 ext. 226" -> "4343528987,226": the comma makes the phone pause before the extension.
+function telNum(s){var m=/^(.*?)\s*(?:ext\.?|x|#)\s*(\d+)\s*$/i.exec(s),d=(m?m[1]:s).replace(/\D/g,"");return m?d+","+m[2]:d}
 function kind(p){var c=p[0];return TRL[c]?(NST[c]?"National Scenic Trail":NGT[c]?"National Geologic Trail":"National Historic Trail"):(desig(p)||SHORT[p[5]])}
 var P=[],VC={},INFO={},SB={},GEO=null,NE=null,PB={},byCode={};
 var state={q:"",groups:{},st:"",trails:false,hideClosed:false,sel:null,vcAll:false,sort:"name",prevSort:"name",loc:null,locBusy:false,routes:true,hid:{}};
@@ -752,7 +754,7 @@ function vcDetail(v){
   if(x.a)h+='<ul class="tags">'+x.a.map(function(a){return"<li>"+esc(a)+"</li>"}).join("")+"</ul>";
   if(x.s)h+="<p><b>Passport stamp</b> "+esc(x.s)+"</p>";
   if(x.r)h+="<p><b>Getting there</b> "+esc(x.r)+"</p>";
-  if(x.p)h+='<p><b>Phone</b> <a href="tel:'+x.p.replace(/\D/g,"")+'">'+esc(x.p)+"</a></p>";
+  if(x.p)h+='<p><b>Phone</b> <a href="tel:'+telNum(x.p)+'">'+esc(x.p)+"</a></p>";
   if(x.e)h+='<p><b>Email</b> <a href="mailto:'+esc(x.e)+'">'+esc(x.e)+"</a></p>";
   var vu=extUrl(x.u);
   /* most links are nps.gov pages, but some visitor centers are run by partners, so name the real site */
