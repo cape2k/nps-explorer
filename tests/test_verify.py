@@ -37,3 +37,12 @@ def test_unknown_freshness_warns_by_default_and_fails_when_strict():
         assert ok and any(l.startswith("warning:") and "unknown" in l for l in lines), visit
         ok, lines = run(visit, strict=True)
         assert not ok, visit
+
+
+def test_markdown_summary_lists_checks_warnings_and_failures():
+    results = [("Park schema", "ok", "", (5, 5, 0, 1)), ("Python tests", "FAIL", "", None)]
+    md = verify.markdown_summary(results, ["warning: stale", "snapshot is 4 days old"], ["Python tests"])
+    assert "| Park schema | ok | 5 | 5 | 0 | 1 |" in md
+    assert "| Python tests | FAIL | - | - | - | - |" in md
+    assert "- warning: stale" in md and "snapshot is 4 days old" not in md
+    assert "FAILED: Python tests" in md

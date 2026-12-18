@@ -80,6 +80,19 @@ def counts(out):
     return (ok + bad, ok, bad, n.get("warning", 0) + n.get("warnings", 0)) if ok + bad else None
 
 
+def markdown_summary(results, lines, failed):
+    """The summary as a Markdown table for the GitHub Actions run page."""
+    rows = ["| Check | Status | Checks | Passed | Failed | Warnings |", "|---|---|---|---|---|---|"]
+    for name, status, _, c in results:
+        rows.append("| %s | %s | %s |" % (name, status, " | ".join(str(x) for x in (c or ("-",) * 4))))
+    out = ["### Validation", ""] + rows + [""]
+    notes = [l for l in lines if l.startswith(("warning", "FAIL", "note"))]
+    if notes:
+        out += ["**Freshness**", ""] + ["- " + l for l in notes] + [""]
+    out.append("**FAILED: %s**" % ", ".join(failed) if failed else "All checks passed.")
+    return "\n".join(out) + "\n"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fast", action="store_true", help="skip pytest")
@@ -131,6 +144,10 @@ def main():
     print("  %-24s %-5s %8d %7d %7d %5d" % (("total", "") + tuple(sum(c[i] for c in known) for i in range(4))))
     failed = [r[0] for r in results if r[1] == "FAIL"]
     print("\n%s" % ("FAILED: " + ", ".join(failed) if failed else "All checks passed."))
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(markdown_summary(results, lines, failed))
     return 1 if failed else 0
 
 
