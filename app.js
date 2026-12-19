@@ -922,6 +922,13 @@ function ui(){
   var sts={};P.forEach(function(p){sts[p[6]]=1});
   $("st").insertAdjacentHTML("beforeend",Object.keys(sts).sort().map(function(s){return'<option value="'+esc(s)+'">'+esc(s)+"</option>"}).join(""));
   $("st").onchange=function(){state.st=this.value;if(state.sel)clearSel(true,false);applyFilters(true)};
+  // Up, Down, Home and End move between rows, so the list does not take one Tab per park.
+  $("list").onkeydown=function(e){
+    var k=e.key;if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!/^(ArrowUp|ArrowDown|Home|End)$/.test(k))return;
+    var rows=[].slice.call($("list").querySelectorAll("li button[data-c]")),i=rows.indexOf(e.target.closest("button[data-c]"));
+    if(i<0)return;e.preventDefault();
+    rows[k==="Home"?0:k==="End"?rows.length-1:Math.max(0,Math.min(rows.length-1,i+(k==="ArrowDown"?1:-1)))].focus();
+  };
   $("list").onclick=function(e){if(e.target.closest("button[data-clear]")){clearFilters();return}var b=e.target.closest("button[data-c]");if(b&&ready)select(b.dataset.c,true)};
   $("clearFilters").onclick=clearFilters;
   $("sort").onchange=function(){setSort(this.value)};

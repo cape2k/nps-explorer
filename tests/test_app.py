@@ -181,6 +181,22 @@ def test_tab_title_follows_card(open_app):
     expect(page).to_have_title("Find a park")
 
 
+def test_arrow_keys_move_between_list_rows(open_app):
+    page = open_app()
+    rows = page.locator("#list li button[data-c]")
+    rows.first.focus()
+    first = page.evaluate("document.activeElement.dataset.c")
+    page.keyboard.press("ArrowDown")
+    second = page.evaluate("document.activeElement.dataset.c")
+    assert second != first
+    page.keyboard.press("ArrowUp")
+    expect(rows.first).to_be_focused()
+    page.keyboard.press("End")
+    expect(rows.last).to_be_focused()
+    page.keyboard.press("Home")
+    expect(rows.first).to_be_focused()
+
+
 def test_slash_focuses_search(open_app):
     page = open_app()
     page.keyboard.press("/")
