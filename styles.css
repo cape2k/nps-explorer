@@ -118,6 +118,7 @@ input[type=search]{padding-left:36px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
 .chip{flex:none;font:600 .85rem var(--font-body);color:var(--fg);background:var(--chip);border:1px solid var(--field);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--panel)}
+@media (hover:hover){.chip:hover{background:color-mix(in srgb,var(--green) 14%,var(--chip))}.chip[aria-pressed=true]:hover{background:var(--green);box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 35%,transparent)}}
 .chk{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--muted)}
 .chk input{width:18px;height:18px;accent-color:var(--green)}
 .count{padding-block:8px;font-size:.85rem;color:var(--muted);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
