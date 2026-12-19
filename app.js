@@ -272,6 +272,11 @@ function initMap(){
   loadTimer=setTimeout(function(){if(!ready)loadFail("The map is taking too long to start. Check your connection, then try again.")},15000);
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
+  // "Zoom to whole US" joins the zoom buttons' group, so there is a way back to the full view.
+  var zo=document.querySelector("#map .maplibregl-ctrl-zoom-out"),home=document.createElement("button");
+  home.type="button";home.className="ctrl-home";home.title=home.ariaLabel="Zoom to whole US";home.innerHTML='<span class="maplibregl-ctrl-icon" aria-hidden="true"></span>';
+  home.onclick=function(){map.fitBounds([[-126,23.5],[-65.5,50]],{padding:pad(20),duration:reduce?0:700})};
+  if(zo)zo.parentNode.appendChild(home);
   map.addControl(new maplibregl.ScaleControl({maxWidth:110,unit:"imperial"}),"bottom-right");
   map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"Data: NPS (units, visitor centers, boundaries). Visitor center symbol: NPS Symbol Library. Natural Earth, US Census. Basemap: OpenFreeMap, OpenMapTiles, OpenStreetMap contributors. Terrain: Mapzen terrain tiles (USGS, NASA SRTM and others)"}),"bottom-right");
   map.on("load",function(){
