@@ -113,6 +113,7 @@ input[type=search]{padding-left:36px}
 .ac{position:absolute;z-index:5;left:0;right:0;top:46px;margin:0;padding:4px 0;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 8px 24px rgb(0 0 0/.18);max-height:300px;overflow:auto}
 .ac li{padding:8px 12px;cursor:pointer;line-height:1.25}
 .ac li small{display:block;color:var(--muted)}
+.ac mark{background:none;color:inherit;font-weight:700}
 .ac li[aria-selected=true],.ac li:hover{background:var(--chip)}
 .row2{grid-template-columns:1fr}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}

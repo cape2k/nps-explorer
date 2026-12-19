@@ -886,12 +886,26 @@ function search(q,list){
   return r.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]||a[2][1].localeCompare(b[2][1])}).map(function(x){return x[2]});
 }
 var acItems=[],acIdx=-1;
+// Escape a name and mark the parts of it that the typed words match (at the start of a word where possible).
+function hl(name,q){
+  var lo=name.toLowerCase(),rg=[];
+  q.toLowerCase().split(/\s+/).forEach(function(t){
+    if(!t)return;var i=lo.indexOf(t),w=-1;
+    for(;i>-1;i=lo.indexOf(t,i+1)){if(!i||!/[a-z0-9]/.test(lo.charAt(i-1))){w=i;break}}
+    if(w<0)w=lo.indexOf(t);
+    if(w>-1)rg.push([w,w+t.length]);
+  });
+  rg.sort(function(a,b){return a[0]-b[0]});
+  var out="",at=0;
+  rg.forEach(function(r){if(r[1]<=at)return;var s=Math.max(r[0],at);out+=esc(name.slice(at,s))+"<mark>"+esc(name.slice(s,r[1]))+"</mark>";at=r[1]});
+  return out+esc(name.slice(at));
+}
 function showAc(){
   var q=$("q").value.trim().toLowerCase(),ul=$("ac");
   if(!q){ul.hidden=true;$("q").setAttribute("aria-expanded","false");$("q").removeAttribute("aria-activedescendant");return}
   acItems=search(q,P.filter(pass)).slice(0,8);
   acIdx=acItems.length?0:-1;var hidden=!acItems.length&&activeFilters()&&search(q,P).length>0;
-  ul.innerHTML=acItems.length?acItems.map(function(p,i){return'<li role="option" id="ao'+i+'" data-i="'+i+'" aria-selected="'+(i===0)+'">'+esc(p[1])+"<small>"+esc(kind(p))+" · "+esc(stl(p))+"</small></li>"}).join(""):'<li role="option" aria-selected="false">'+(hidden?"No matches with the current filters. Clear filters to search all units.":"No matching units")+'</li>';
+  ul.innerHTML=acItems.length?acItems.map(function(p,i){return'<li role="option" id="ao'+i+'" data-i="'+i+'" aria-selected="'+(i===0)+'">'+hl(p[1],q)+"<small>"+esc(kind(p))+" · "+esc(stl(p))+"</small></li>"}).join(""):'<li role="option" aria-selected="false">'+(hidden?"No matches with the current filters. Clear filters to search all units.":"No matching units")+'</li>';
   ul.hidden=false;$("q").setAttribute("aria-expanded","true");
   if(acItems.length)$("q").setAttribute("aria-activedescendant","ao0");else $("q").removeAttribute("aria-activedescendant");
 }
