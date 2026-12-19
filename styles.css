@@ -201,6 +201,7 @@ input[type=search]{padding-left:36px}
 .maplibregl-ctrl button:not(:disabled):hover{background-color:var(--chip)}
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-attrib.maplibregl-compact{background-color:color-mix(in srgb,var(--panel) 85%,transparent);color:var(--muted)}
 .maplibregl-ctrl-attrib a{color:var(--muted)}
+.maplibregl-ctrl-scale{background-color:color-mix(in srgb,var(--panel) 85%,transparent);color:var(--muted);border-color:var(--muted)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .maplibregl-ctrl-icon,:root:not([data-theme="light"]) .maplibregl-ctrl-attrib-button,:root:not([data-theme="light"]) .maplibregl-ctrl-attrib.maplibregl-compact:after{filter:invert(1)}}
 :root[data-theme="dark"] .maplibregl-ctrl-icon,:root[data-theme="dark"] .maplibregl-ctrl-attrib-button,:root[data-theme="dark"] .maplibregl-ctrl-attrib.maplibregl-compact:after{filter:invert(1)}
 @media (max-width:760px){#mapwrap[data-sheet="max"] .maplibregl-ctrl-bottom-right{display:none}}

@@ -272,6 +272,7 @@ function initMap(){
   loadTimer=setTimeout(function(){if(!ready)loadFail("The map is taking too long to start. Check your connection, then try again.")},15000);
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
+  map.addControl(new maplibregl.ScaleControl({maxWidth:110,unit:"imperial"}),"bottom-right");
   map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"Data: NPS (units, visitor centers, boundaries). Visitor center symbol: NPS Symbol Library. Natural Earth, US Census. Basemap: OpenFreeMap, OpenMapTiles, OpenStreetMap contributors. Terrain: Mapzen terrain tiles (USGS, NASA SRTM and others)"}),"bottom-right");
   map.on("load",function(){
     addIcons();addTerrain();
@@ -1014,5 +1015,5 @@ function ap(){if(M[i]==="auto")r.removeAttribute("data-theme");else r.setAttribu
   /* the browser bar follows the theme button; Auto goes back to each tag's own color scheme */
   document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){
     var dark=M[i]==="dark"||(M[i]==="auto"&&/dark/.test(m.media));m.content=dark?"#241a12":"#3a2a1d";
-  });b.setAttribute("aria-label","Theme: "+N[i]+". Press to change.")}
+  });b.setAttribute("aria-label","Theme: "+N[i]+". Press to change.");b.title="Theme: "+N[i]+". Press to change."}
 ap();b.addEventListener("click",function(){i=(i+1)%3;ap();try{localStorage.setItem("fap-theme",M[i])}catch(e){}})})();
