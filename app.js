@@ -988,6 +988,20 @@ function ui(){
     var t=e.target;if(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
     e.preventDefault();$("q").focus();$("q").select();
   });
+  /* "?" lists the keyboard shortcuts (a native dialog: it traps focus, closes on Esc and returns focus) */
+  var keys=$("keys");
+  if(matchMedia("(hover:hover) and (pointer:fine)").matches)$("q").placeholder="Search name, state or code (/)";
+  if(keys&&keys.showModal){
+    $("keysBtn").onclick=function(){keys.showModal()};
+    $("keysX").onclick=function(){keys.close()};
+    keys.onclick=function(e){if(e.target===keys)keys.close()};
+    keys.onkeydown=function(e){if(e.key==="Escape")e.stopPropagation()};
+    document.addEventListener("keydown",function(e){
+      if(e.key!=="?"||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||keys.open)return;
+      var t=e.target;if(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
+      e.preventDefault();keys.showModal();
+    });
+  }else $("keysBtn").hidden=true;
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!e.defaultPrevented&&!e.isComposing&&state.sel&&ready)closeSel()});
   matchMedia("(prefers-color-scheme:dark)").addEventListener("change",function(){setTimeout(applyTheme,0)});
   readUrl();
