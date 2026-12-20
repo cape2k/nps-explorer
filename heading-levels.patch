@@ -1,0 +1,44 @@
+diff --git a/app.js b/app.js
+index bc5c72c..31b3e14 100644
+--- a/app.js
++++ b/app.js
+@@ -659,7 +659,7 @@ function visitHtml(code){
+   var ex=[],ended=0;
+   hs.forEach(function(o){(o.x||[]).forEach(function(x){if(x.e&&x.e<today)ended++;else ex.push(x)})});
+   ex.sort(function(a,b){return(a.s||"")<(b.s||"")?-1:1});
+-  h+="<h4>Seasonal closures and changed hours</h4>";
++  h+="<h3>Seasonal closures and changed hours</h3>";
+   if(!ex.length)h+='<p class="na">'+(ended?"No current or upcoming closures are listed ("+ended+" earlier "+(ended===1?"entry has":"entries have")+" ended).":"None are listed for this unit.")+"</p>";
+   else h+="<ul>"+ex.map(function(x){
+     var closed=allClosed(x.w),now=(!x.s||x.s<=today)&&(!x.e||x.e>=today),rows=closed?"":hoursRows(x.w);
+@@ -670,7 +670,7 @@ function visitHtml(code){
+   var fe=r.f||[],ps=r.p||[];
+   var fl=function(a){return a.map(function(f){return'<div class="fee"><span><b>'+esc(f.t||"")+"</b>"+(f.d?'<br><span class="sub">'+esc(f.d)+"</span>":"")+'</span><span class="amt">'+money(f.c)+"</span></div>"}).join("")};
+   h+=fe.length?fl(fe):'<p class="na">The NPS lists no entrance fee for this unit. Many units are free, so confirm on nps.gov.</p>';
+-  if(ps.length)h+="<h4>Passes</h4>"+fl(ps);
++  if(ps.length)h+="<h3>Passes</h3>"+fl(ps);
+   secs+=sec("Fees and passes",h);
+   var sum=head+'<dl class="kv"><dt>'+(stale?"Hours, per snapshot":"Today")+"</dt><dd>"+esc(openToday(hs,today,loc.day))+"</dd>"+(loc.clock?"<dt>Local time</dt><dd>"+esc(DN[loc.day]+" "+loc.clock)+"</dd>":"")+"<dt>Entrance fee</dt><dd>"+feeSummary(fe)+"</dd></dl>";
+   if(urgent.length)sum+='<ul>'+urgent.slice(0,3).map(function(a){return'<li class="al bad"><span class="cat">'+esc(a.c)+'</span><br><span class="t">'+esc(a.t||"")+"</span></li>"}).join("")+"</ul>"+(urgent.length>3?'<p class="sub">'+(urgent.length-3)+" more under Alerts.</p>":"");
+diff --git a/styles.css b/styles.css
+index 5dc4bc3..19f8629 100644
+--- a/styles.css
++++ b/styles.css
+@@ -291,8 +291,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
+ .chk[hidden]{display:none}
+ .lg-t{display:inline-block;width:18px;height:0;border-top:3px solid #1f6fb2;border-radius:2px;vertical-align:middle;margin-right:6px}
+ .vi{margin:0;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+-.vi h3{margin:0 0 6px}
+-.vi h4{margin:14px 0 4px;font:600 .95rem var(--font-body);color:var(--brown)}
++.vi h3{margin:14px 0 4px;font:600 .95rem var(--font-body);color:var(--brown)}
+ .vi p{margin:4px 0}
+ .vi ul{list-style:none;margin:0;padding:0}
+ .vi .snap{font-size:.85rem;color:var(--muted);margin:0 0 4px}
+@@ -374,6 +373,6 @@ aside.viewing .tools>:not(.sbox){display:none}
+   .card a[href*="nps.gov"]::after{content:" (" attr(href) ")";font-size:.85em;word-break:break-all}
+   .vcl i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+   .vi,.vcl li,.kv{break-inside:avoid}
+-  .card h3,.card h4{break-after:avoid}
++  .card h3{break-after:avoid}
+   #card::after{content:"From the National Park Service. Hours, fees and closures change, so check nps.gov before you go.";display:block;margin-top:16px;padding-top:8px;border-top:1px solid #999;font-size:.85em;color:#444}
+ }

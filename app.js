@@ -659,7 +659,7 @@ function visitHtml(code){
   var ex=[],ended=0;
   hs.forEach(function(o){(o.x||[]).forEach(function(x){if(x.e&&x.e<today)ended++;else ex.push(x)})});
   ex.sort(function(a,b){return(a.s||"")<(b.s||"")?-1:1});
-  h+="<h4>Seasonal closures and changed hours</h4>";
+  h+="<h3>Seasonal closures and changed hours</h3>";
   if(!ex.length)h+='<p class="na">'+(ended?"No current or upcoming closures are listed ("+ended+" earlier "+(ended===1?"entry has":"entries have")+" ended).":"None are listed for this unit.")+"</p>";
   else h+="<ul>"+ex.map(function(x){
     var closed=allClosed(x.w),now=(!x.s||x.s<=today)&&(!x.e||x.e>=today),rows=closed?"":hoursRows(x.w);
@@ -670,7 +670,7 @@ function visitHtml(code){
   var fe=r.f||[],ps=r.p||[];
   var fl=function(a){return a.map(function(f){return'<div class="fee"><span><b>'+esc(f.t||"")+"</b>"+(f.d?'<br><span class="sub">'+esc(f.d)+"</span>":"")+'</span><span class="amt">'+money(f.c)+"</span></div>"}).join("")};
   h+=fe.length?fl(fe):'<p class="na">The NPS lists no entrance fee for this unit. Many units are free, so confirm on nps.gov.</p>';
-  if(ps.length)h+="<h4>Passes</h4>"+fl(ps);
+  if(ps.length)h+="<h3>Passes</h3>"+fl(ps);
   secs+=sec("Fees and passes",h);
   var sum=head+'<dl class="kv"><dt>'+(stale?"Hours, per snapshot":"Today")+"</dt><dd>"+esc(openToday(hs,today,loc.day))+"</dd>"+(loc.clock?"<dt>Local time</dt><dd>"+esc(DN[loc.day]+" "+loc.clock)+"</dd>":"")+"<dt>Entrance fee</dt><dd>"+feeSummary(fe)+"</dd></dl>";
   if(urgent.length)sum+='<ul>'+urgent.slice(0,3).map(function(a){return'<li class="al bad"><span class="cat">'+esc(a.c)+'</span><br><span class="t">'+esc(a.t||"")+"</span></li>"}).join("")+"</ul>"+(urgent.length>3?'<p class="sub">'+(urgent.length-3)+" more under Alerts.</p>":"");
