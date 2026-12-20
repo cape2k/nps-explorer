@@ -373,8 +373,11 @@ function refreshList(){
 /* ---------- shareable URL ---------- */
 /* Filters, sort and map view live in the query string; the open park stays in the #hash. A visitor's location is never written. */
 var TYPES=["parks","monuments","historic","recreation","other"],urlReady=false,urlView=null;
+// The tab and history entry name the chosen state; an open park card names the park instead.
+function pageTitle(){return state.st?state.st+" | Find a park":"Find a park"}
 function writeUrl(){
   if(!urlReady)return;
+  if(!state.sel)document.title=pageTitle();
   var q=[],t=TYPES.filter(function(n,i){return state.groups[i]}),c=map.getCenter();
   if(t.length)q.push("type="+t.join(","));
   if(state.st)q.push("state="+encodeURIComponent(state.st).replace(/%20/g,"+"));
@@ -742,7 +745,7 @@ function focusItem(c){
 }
 function closeSel(){var c=state.sel;if(!c)return;clearSel(true,true);focusItem(c)}
 function clearSel(push,restore){
-  document.title="Find a park";
+  document.title=pageTitle();
   state.sel=null;trailSel(null);$("card").hidden=true;$("listView").style.display="flex";$("sheet").classList.remove("viewing");
   map.getSource("sel").setData({type:"FeatureCollection",features:[]});
   map.getSource("extent").setData({type:"FeatureCollection",features:[]});
@@ -828,13 +831,17 @@ function select(code,fly,fromUrl){
     directionsLink(p,vcs)+'</div>'+
    (INFO[code]&&INFO[code][0]?'<p class="desc">'+esc(INFO[code][0])+'</p>':'')+
     (vcs.length?sec("Visitor centers ("+vcs.length+")",'<ul class="vcl">'+vcs.map(function(v,i){return'<li><button data-v="'+i+'"><i></i><span>'+vcLabel(v)+(v[3]?'<br><span class="meta">'+esc(v[3])+(v[5]?" · Passport stamp":"")+"</span>":(v[5]?'<br><span class="meta">Passport stamp</span>':""))+"</span></button>"+vcDetail(v)+"</li>"}).join("")+"</ul>"):'<p class="note">No visitor center locations are listed for this unit.</p>')+
-   (TB[code]?'<p class="note">The colored line is this trail\'s designated route from NPS data, simplified for the web, so it is approximate. The trail crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p><button type="button" class="chip" id="trToggle" aria-pressed="true">Show route on map</button>':TRL[code]?'<p class="note">This pin marks one representative point on a long trail, not its start or end. The route crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p>':poly?'<p class="note">The green outline is the NPS boundary, simplified for the web. It is not a legal survey.</p>':ac?'<p class="note">The dashed green circle shows this unit\'s area to scale. It is not the legal boundary.</p>':'')+vi.secs;
+   (TB[code]?'<p class="note">The colored line is this trail\'s designated route from NPS data, simplified for the web, so it is approximate. The trail crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p><button type="button" class="chip" id="trToggle" aria-pressed="'+!!(state.routes&&!state.hid[code])+'">Show route on map</button>':TRL[code]?'<p class="note">This pin marks one representative point on a long trail, not its start or end. The route crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p>':poly?'<p class="note">The green outline is the NPS boundary, simplified for the web. It is not a legal survey.</p>':ac?'<p class="note">The dashed green circle shows this unit\'s area to scale. It is not the legal boundary.</p>':'')+vi.secs;
   if(mob()&&$("sheet").dataset.sheet==="min")sheet("mid");
   document.title=p[1]+" | Find a park";
   c.hidden=false;$("listView").style.display="none";$("sheet").classList.add("viewing");c.scrollTop=0;
   $("back").onclick=closeSel;
   $("copyLink").onclick=function(){shareUnit(this,p)};
-  var tt=$("trToggle");if(tt)tt.onclick=function(){var on=!!state.hid[code];if(on)delete state.hid[code];else state.hid[code]=1;this.setAttribute("aria-pressed",on);syncTrails()};
+  var tt=$("trToggle");if(tt)tt.onclick=function(){
+    // Showing a route while routes are off for the whole map turns them back on, so the button does what it says.
+    var on=!state.routes||!!state.hid[code];if(on)delete state.hid[code];else state.hid[code]=1;
+    if(on&&!state.routes){state.routes=true;$("trRoutes").checked=true;writeUrl()}
+    this.setAttribute("aria-pressed",on);syncTrails()};
   c.querySelectorAll("[data-v]").forEach(function(b){b.onclick=function(){var v=vcs[+b.dataset.v];map.flyTo({center:[v[1],v[2]],zoom:13,duration:reduce?0:700})}});
   if(!fromUrl){urlOpen(code,wasSel);try{$("back").focus({preventScroll:true})}catch(e){}}
 }
