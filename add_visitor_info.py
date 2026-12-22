@@ -21,13 +21,18 @@ Anything the NPS leaves blank is left out, and the page then says "not listed" i
 
 Standard library only.
 """
-import argparse, datetime, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+import argparse, datetime, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 import metadata
 from inline_data import default_root, page_data, read_text, set_inline, write_text
 
 ROOT = default_root()  # folder with the page; change with --root
 PAGE = "index.html"
+
+# Units the NPS API files under a different park code: {unit code in the page: NPS code}.
+# A unit's own record always wins; these only fill a gap.
+ALIASES = {"SEQU": "SEKI", "KICA": "SEKI", "LACH": "NOCA", "ROLA": "NOCA", "NCPC": "NAMA", "NCPE": "NACE", "OBRI": "OBED"}
+RETRY_WAITS = (5, 15, 45)  # seconds between attempts
 
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
@@ -72,14 +77,53 @@ def park_record(p):
     return {"h": hs, "f": money_list(p.get("entranceFees")), "p": money_list(p.get("entrancePasses")), "a": []}
 
 
+def clean_url(u):
+    """The URL if it is a well-formed http(s) address, else "" (the NPS feed has had text pasted into this field)."""
+    u = str(u or "").strip()
+    ok = re.fullmatch(r"https?://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:\d+)?([/?#]\S*)?", u)
+    return u if ok else ""
+
+
 def alert_record(a):
     return {
         "c": clean(a.get("category"), 40),
         "t": clean(a.get("title"), 160),
         "d": clean(a.get("description"), 420),
-        "u": str(a.get("url") or ""),
+        "u": clean_url(a.get("url")),
         "l": (a.get("lastIndexedDate") or "")[:10],
     }
+
+
+def get_json(req):
+    """Read one API page, retrying network errors, rate limits and server errors."""
+    for wait in RETRY_WAITS + (None,):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if wait is None or (e.code < 500 and e.code != 429):
+                raise
+            why = "HTTP %s" % e.code
+        except (OSError, ValueError) as e:  # URLError, timeout, reset, truncated body
+            if wait is None:
+                raise
+            why = str(e)
+        print("Request failed (%s); retrying in %d s" % (why, wait), file=sys.stderr)
+        time.sleep(wait)
+
+
+def shrunk(old, new):
+    """Reasons the new snapshot looks partial next to the old one; [] if it looks fine."""
+    def totals(s):
+        parks = (s or {}).get("parks") or {}
+        return len(parks), sum(len(r.get("a") or []) for r in parks.values())
+    (u0, a0), (u1, a1) = totals(old), totals(new)
+    out = []
+    if u1 < u0 * 0.9:
+        out.append("units fell from %d to %d" % (u0, u1))
+    if a1 < a0 * 0.5:
+        out.append("alerts fell from %d to %d" % (a0, a1))
+    return out
 
 
 def fetch_all(base, path, key, extra=None):
@@ -87,9 +131,8 @@ def fetch_all(base, path, key, extra=None):
     while True:
         q = {"limit": limit, "start": start}
         q.update(extra or {})
-        req = urllib.request.Request(base.rstrip("/") + "/" + path + "?" + urllib.parse.urlencode(q), headers={"X-Api-Key": key, "Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=60) as r:
-            body = json.load(r)
+        req = urllib.request.Request(base.rstrip("/") + "/" + path + "?" + urllib.parse.urlencode(q), headers={"X-Api-Key": key, "Accept": "application/json", "User-Agent": "nps-explorer"})
+        body = get_json(req)
         rows = body.get("data") or []
         out += rows
         total = int(body.get("total") or 0)
@@ -114,6 +157,7 @@ def main():
     ap.add_argument("--parks-json", nargs="+")
     ap.add_argument("--alerts-json", nargs="+")
     ap.add_argument("--base", default="https://developer.nps.gov/api/v1")
+    ap.add_argument("--allow-shrink", action="store_true", help="save even if far fewer units or alerts came back than last time")
     ap.add_argument("--asof", help="snapshot date (default today); use the date the saved responses were taken")
     ap.add_argument("--source-modified", help="when the NPS says it last changed the data, if known (UTC YYYY-MM-DD)")
     a = ap.parse_args()
@@ -127,7 +171,8 @@ def main():
     html = read_text(a.html)
     if "var INLINE={" not in html:
         sys.exit("This does not look like the Find a park page.")
-    codes = {p[0] for p in page_data(html, os.path.dirname(os.path.abspath(a.html)))["parks.json"]["parks"]}
+    data = page_data(html, os.path.dirname(os.path.abspath(a.html)))
+    codes = {p[0] for p in data["parks.json"]["parks"]}
 
     if a.parks_json:
         parks, alerts = load_files(a.parks_json), load_files(a.alerts_json or [])
@@ -140,26 +185,29 @@ def main():
             alerts = fetch_all(a.base, "alerts", key)
         except urllib.error.HTTPError as e:
             sys.exit("The NPS API refused the request (HTTP %s). %s" % (e.code, "Check that NPS_API_KEY is correct." if e.code in (401, 403) else "Try again later."))
-        except urllib.error.URLError as e:
-            sys.exit("Could not reach the NPS API: %s" % e.reason)
+        except (OSError, ValueError) as e:
+            sys.exit("Could not reach the NPS API: %s" % getattr(e, "reason", e))
 
-    out = {}
-    for p in parks:
-        c = str(p.get("parkCode") or "").upper()
-        if c in codes:
-            out[c] = park_record(p)
+    by_code = {str(p.get("parkCode") or "").upper(): p for p in parks}
+    # unit code -> the NPS code its record and alerts come from
+    source = {c: c if c in by_code else ALIASES.get(c) for c in codes}
+    out = {c: park_record(by_code[s]) for c, s in sorted(source.items()) if s in by_code}
     n_alerts = 0
     for al in alerts:
-        c = str(al.get("parkCode") or "").upper()
-        if c in out:
-            out[c]["a"].append(alert_record(al))
-            n_alerts += 1
+        api_code = str(al.get("parkCode") or "").upper()
+        for c in out:
+            if source[c] == api_code:
+                out[c]["a"].append(alert_record(al))
+                n_alerts += 1
     if not out:
         sys.exit("No parks matched the codes in the page.")
     for r in out.values():
         r["a"].sort(key=lambda x: x["l"], reverse=True)
 
     snapshot = {"asof": a.asof, "parks": out}
+    why = shrunk(data.get("visit.json"), snapshot)
+    if why and not a.allow_shrink:
+        sys.exit("Not saved, the response looks partial: %s. Re-run later, or pass --allow-shrink." % "; ".join(why))
     blob = json.dumps(snapshot, separators=(",", ":"), ensure_ascii=False)
     html, replaced = set_inline(html, "visit.json", blob)
     # Retrieved now when fetched live; for saved responses only the date the caller gave is known.
@@ -167,7 +215,8 @@ def main():
     html = metadata.stamp_dataset(html, "visitor-info", snapshot, retrieved_at=retrieved, source_modified=a.source_modified)
     write_text(a.out, html)
     print("Embedded %d of %d units (%d alerts), %d KB, snapshot dated %s -> %s" % (len(out), len(codes), n_alerts, len(blob) // 1024, a.asof, a.out))
-    print("Units with no record (card says 'no information in this snapshot'): %d" % (len(codes) - len(out)))
+    missing = sorted(codes - set(out))
+    print("Units with no record (card says 'no information in this snapshot'): %d %s" % (len(missing), " ".join(missing)))
 
 
 if __name__ == "__main__":
