@@ -9,6 +9,10 @@ import os
 from inline_data import default_root, inline_spans, read_text, set_inline, write_text
 
 
+# Square degrees. Below this a ring is a point or a line (allowing for float noise); the smallest real ring is about 5e-9.
+MIN_RING_AREA = 1e-10
+
+
 def signed_area(ring):
     """Positive when counterclockwise. Zero for a degenerate ring, which has no direction."""
     x0, y0 = ring[0]

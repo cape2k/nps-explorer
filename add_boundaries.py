@@ -20,7 +20,7 @@ Standard library only.
 import argparse, collections, json, math, os, sys
 
 import metadata
-from geometry import orient
+from geometry import MIN_RING_AREA, orient, signed_area
 from inline_data import default_root, inline_spans, page_data, read_text, write_text
 
 DECIMALS = 4
@@ -34,7 +34,7 @@ def clean_ring(ring):
             out.append(pt)
     if len(out) >= 2 and out[0] != out[-1]:
         out.append(out[0])
-    return out if len(out) >= 4 else None
+    return out if len(out) >= 4 and abs(signed_area(out)) >= MIN_RING_AREA else None
 
 
 def clean_polygon(poly):

@@ -334,6 +334,29 @@ def _key(table, key):
     return "%s[%s]" % (table, json.dumps(key, ensure_ascii=False))
 
 
+# Designations whose group is never in doubt: (pattern found in the unit name, required group).
+DESIGNATION_GROUPS = (
+    (r"National Park$", 0),
+    (r"National Monument\b", 1),
+    (r"National Historical Park\b", 2),
+    (r"National Historic Site\b", 2),
+)
+
+
+def _designation(index, record, bad, slot_of):
+    name, group = record.get("name"), record.get("group")
+    if "name" in bad or "group" in bad or not isinstance(name, str):
+        return []
+    for pattern, want in DESIGNATION_GROUPS:
+        if re.search(pattern, name):
+            if group == want:
+                return []
+            code, _ = _names(record)
+            return [Issue("parks[%d]" % index, code, name, "group", slot_of.get("group"),
+                          "is %r, but a unit with this designation belongs in group %d" % (group, want))]
+    return []
+
+
 def validate(data, schema=None, tolerance=BOX_TOLERANCE):
     """Every problem in data["parks.json"], as a list of Issue. An empty list means the records are valid.
     The data is only read."""
@@ -354,6 +377,7 @@ def validate(data, schema=None, tolerance=BOX_TOLERANCE):
         found, record, bad = _row_issues(i, row, slots, schema)
         issues += found
         issues += _geography(i, record, bad, sb, tolerance, slot_of) if sb is not None else []
+        issues += _designation(i, record, bad, slot_of)
         parsed.append((record, bad))
 
     by_code = {}

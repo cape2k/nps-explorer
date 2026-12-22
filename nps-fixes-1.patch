@@ -1,0 +1,108 @@
+diff --git a/.github/workflows/check.yml b/.github/workflows/check.yml
+index 32e73a0..a3469ac 100644
+--- a/.github/workflows/check.yml
++++ b/.github/workflows/check.yml
+@@ -11,11 +11,11 @@ jobs:
+   check:
+     runs-on: ubuntu-latest
+     steps:
+-      - uses: actions/checkout@v4
+-      - uses: actions/setup-python@v5
++      - uses: actions/checkout@v5
++      - uses: actions/setup-python@v6
+         with:
+           python-version: "3.12"
+-      - uses: actions/setup-node@v4
++      - uses: actions/setup-node@v5
+         with:
+           node-version: "20"
+       - run: python3 check.py
+@@ -24,8 +24,8 @@ jobs:
+     runs-on: ubuntu-latest
+     timeout-minutes: 15
+     steps:
+-      - uses: actions/checkout@v4
+-      - uses: actions/setup-python@v5
++      - uses: actions/checkout@v5
++      - uses: actions/setup-python@v6
+         with:
+           python-version: "3.12"
+       - run: pip install -r requirements-test.txt
+diff --git a/.github/workflows/refresh-visitor-info.yml b/.github/workflows/refresh-visitor-info.yml
+index 60d79ab..e80d035 100644
+--- a/.github/workflows/refresh-visitor-info.yml
++++ b/.github/workflows/refresh-visitor-info.yml
+@@ -17,8 +17,8 @@ jobs:
+     runs-on: ubuntu-latest
+     timeout-minutes: 20
+     steps:
+-      - uses: actions/checkout@v4
+-      - uses: actions/setup-python@v5
++      - uses: actions/checkout@v5
++      - uses: actions/setup-python@v6
+         with:
+           python-version: "3.12"
+       - name: Fetch NPS hours, fees and alerts into index.html
+diff --git a/tests/test_park_validation.py b/tests/test_park_validation.py
+index 463858f..37908fd 100644
+--- a/tests/test_park_validation.py
++++ b/tests/test_park_validation.py
+@@ -334,3 +334,16 @@ def test_check_py_runs_the_validation(tmp_path):
+     assert bad.returncode == 1
+     assert 'park records: parks[' in bad.stderr + bad.stdout and 'YOSE "Yosemite National Park", field lat (slot 3)' in bad.stderr + bad.stdout
+     assert hashlib.sha256(page.read_bytes()).hexdigest() == digest  # check.py never rewrites the page
++
++
++@pytest.mark.parametrize("name,right,wrong", [
++    ("Example National Park", 0, 2),
++    ("Example National Monument", 1, 2),
++    ("Example National Historical Park", 2, 1),
++    ("Example National Historic Site", 2, 4),
++])
++def test_group_must_match_the_designation(name, right, wrong):
++    row = put(put(real_row("YOSE"), 1, name), 5, right)
++    assert validate_parks.validate(dataset(row)) == []
++    (issue,) = validate_parks.validate(dataset(put(row, 5, wrong)))
++    assert "belongs in group %d" % right in str(issue)
+diff --git a/validate_parks.py b/validate_parks.py
+index bf431d0..87467cd 100644
+--- a/validate_parks.py
++++ b/validate_parks.py
+@@ -334,6 +334,29 @@ def _key(table, key):
+     return "%s[%s]" % (table, json.dumps(key, ensure_ascii=False))
+ 
+ 
++# Designations whose group is never in doubt: (pattern found in the unit name, required group).
++DESIGNATION_GROUPS = (
++    (r"National Park$", 0),
++    (r"National Monument\b", 1),
++    (r"National Historical Park\b", 2),
++    (r"National Historic Site\b", 2),
++)
++
++
++def _designation(index, record, bad, slot_of):
++    name, group = record.get("name"), record.get("group")
++    if "name" in bad or "group" in bad or not isinstance(name, str):
++        return []
++    for pattern, want in DESIGNATION_GROUPS:
++        if re.search(pattern, name):
++            if group == want:
++                return []
++            code, _ = _names(record)
++            return [Issue("parks[%d]" % index, code, name, "group", slot_of.get("group"),
++                          "is %r, but a unit with this designation belongs in group %d" % (group, want))]
++    return []
++
++
+ def validate(data, schema=None, tolerance=BOX_TOLERANCE):
+     """Every problem in data["parks.json"], as a list of Issue. An empty list means the records are valid.
+     The data is only read."""
+@@ -354,6 +377,7 @@ def validate(data, schema=None, tolerance=BOX_TOLERANCE):
+         found, record, bad = _row_issues(i, row, slots, schema)
+         issues += found
+         issues += _geography(i, record, bad, sb, tolerance, slot_of) if sb is not None else []
++        issues += _designation(i, record, bad, slot_of)
+         parsed.append((record, bad))
+ 
+     by_code = {}

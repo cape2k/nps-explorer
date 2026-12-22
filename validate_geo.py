@@ -19,7 +19,7 @@ from typing import NamedTuple
 import features
 import report
 import validate_parks
-from geometry import signed_area
+from geometry import MIN_RING_AREA, signed_area
 
 ERROR, WARNING = "error", "warning"
 
@@ -131,8 +131,8 @@ def geometry_problems(geometry, types, source=False):
             add("open", ERROR, path, "is a ring that is not closed (first and last positions differ)")
             return
         area = signed_area([p[:2] for p in points])
-        if area == 0:
-            add("flat", WARNING, path, "is a ring with no area")
+        if abs(area) < MIN_RING_AREA:
+            add("flat", WARNING if source else ERROR, path, "is a ring with no area")
         elif (area < 0) == outer:
             add("winding", WARNING if source else ERROR, path, "is wound the wrong way (RFC 7946: outer rings "
                 "counterclockwise, holes clockwise)")

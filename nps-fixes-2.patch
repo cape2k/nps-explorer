@@ -1,0 +1,157 @@
+diff --git a/add_boundaries.py b/add_boundaries.py
+index 44e8244..79388be 100644
+--- a/add_boundaries.py
++++ b/add_boundaries.py
+@@ -20,7 +20,7 @@ Standard library only.
+ import argparse, collections, json, math, os, sys
+ 
+ import metadata
+-from geometry import orient
++from geometry import MIN_RING_AREA, orient, signed_area
+ from inline_data import default_root, inline_spans, page_data, read_text, write_text
+ 
+ DECIMALS = 4
+@@ -34,7 +34,7 @@ def clean_ring(ring):
+             out.append(pt)
+     if len(out) >= 2 and out[0] != out[-1]:
+         out.append(out[0])
+-    return out if len(out) >= 4 else None
++    return out if len(out) >= 4 and abs(signed_area(out)) >= MIN_RING_AREA else None
+ 
+ 
+ def clean_polygon(poly):
+diff --git a/geometry.py b/geometry.py
+index 1e7c237..ad436f5 100644
+--- a/geometry.py
++++ b/geometry.py
+@@ -9,6 +9,10 @@ import os
+ from inline_data import default_root, inline_spans, read_text, set_inline, write_text
+ 
+ 
++# Square degrees. Below this a ring is a point or a line (allowing for float noise); the smallest real ring is about 5e-9.
++MIN_RING_AREA = 1e-10
++
++
+ def signed_area(ring):
+     """Positive when counterclockwise. Zero for a degenerate ring, which has no direction."""
+     x0, y0 = ring[0]
+diff --git a/remove_flat_rings.py b/remove_flat_rings.py
+new file mode 100644
+index 0000000..a952b3e
+--- /dev/null
++++ b/remove_flat_rings.py
+@@ -0,0 +1,50 @@
++#!/usr/bin/env python3
++"""Remove boundary rings with no area from the data embedded in index.html. Then run:
++    python metadata.py stamp boundaries
++"""
++import argparse, json, os
++
++from geometry import MIN_RING_AREA, signed_area
++from inline_data import default_root, inline_spans, read_text, write_text
++
++
++def flat(ring):
++    return abs(signed_area(ring)) < MIN_RING_AREA
++
++
++def remove_flat(parks):
++    """Edit the boundary features in place. Returns [(unit code, rings removed)]."""
++    report = []
++    for feature in parks:
++        g = feature["geometry"]
++        multi = g["type"] == "MultiPolygon"
++        polys = g["coordinates"] if multi else [g["coordinates"]]
++        kept = [[p[0]] + [h for h in p[1:] if not flat(h)] for p in polys if not flat(p[0])]
++        removed = sum(map(len, polys)) - sum(map(len, kept))
++        if not removed:
++            continue
++        if not kept:
++            raise SystemExit("%s would have no shape left; nothing was saved." % feature["properties"]["c"])
++        g["coordinates"] = kept if multi else kept[0]
++        report.append((feature["properties"]["c"], removed))
++    return report
++
++
++def main():
++    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
++    ap.add_argument("--root", default=default_root(), help="folder with index.html")
++    path = os.path.join(ap.parse_args().root, "index.html")
++    html = read_text(path)
++    start, end = inline_spans(html)["ne.json"]
++    ne = json.loads(html[start:end])
++    report = remove_flat(ne["parks"])
++    if not report:
++        print("No zero-area rings found.")
++        return
++    write_text(path, html[:start] + json.dumps(ne, separators=(",", ":"), ensure_ascii=False) + html[end:])
++    for code, count in report:
++        print("%s: removed %d ring(s)" % (code, count))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tests/test_geo_validation.py b/tests/test_geo_validation.py
+index a2ad40e..d10d5d0 100644
+--- a/tests/test_geo_validation.py
++++ b/tests/test_geo_validation.py
+@@ -11,6 +11,8 @@ from jsonschema import Draft202012Validator
+ ROOT = Path(__file__).resolve().parent.parent
+ sys.path.insert(0, str(ROOT))
+ import features  # noqa: E402
++import add_boundaries  # noqa: E402
++import remove_flat_rings  # noqa: E402
+ import validate_geo as vg  # noqa: E402
+ 
+ UNITS = {"YOSE": "Yosemite National Park", "SAFE": "Santa Fe National Historic Trail"}
+@@ -254,3 +256,16 @@ def test_command_line_reports_a_bad_file(tmp_path, capsys):
+     bad.write_text("{not json")
+     assert vg.main(["--as", "trail-source", str(bad)]) == 1
+     assert "cannot be read as JSON" in capsys.readouterr().out
++
++
++def test_zero_area_rings_are_errors_in_embedded_data_and_removed():
++    real = [[0, 0], [1, 0], [1, 1], [0, 0]]
++    line = [[-90, 40], [-90.0001, 40], [-90.0002, 40], [-90, 40]]
++    polygon = {"type": "Polygon", "coordinates": [line]}
++    for source, severity in ((False, "error"), (True, "warning")):
++        found = vg.geometry_problems(polygon, ("Polygon",), source=source)
++        assert any(s == severity and "no area" in m for s, m in found)
++    parks = [{"properties": {"c": "X"}, "geometry": {"type": "MultiPolygon", "coordinates": [[real], [line]]}}]
++    assert remove_flat_rings.remove_flat(parks) == [("X", 1)]
++    assert parks[0]["geometry"]["coordinates"] == [[real]]
++    assert add_boundaries.clean_ring(line) is None
+diff --git a/validate_geo.py b/validate_geo.py
+index 0bef615..d9c33fc 100644
+--- a/validate_geo.py
++++ b/validate_geo.py
+@@ -19,7 +19,7 @@ from typing import NamedTuple
+ import features
+ import report
+ import validate_parks
+-from geometry import signed_area
++from geometry import MIN_RING_AREA, signed_area
+ 
+ ERROR, WARNING = "error", "warning"
+ 
+@@ -131,8 +131,8 @@ def geometry_problems(geometry, types, source=False):
+             add("open", ERROR, path, "is a ring that is not closed (first and last positions differ)")
+             return
+         area = signed_area([p[:2] for p in points])
+-        if area == 0:
+-            add("flat", WARNING, path, "is a ring with no area")
++        if abs(area) < MIN_RING_AREA:
++            add("flat", WARNING if source else ERROR, path, "is a ring with no area")
+         elif (area < 0) == outer:
+             add("winding", WARNING if source else ERROR, path, "is wound the wrong way (RFC 7946: outer rings "
+                 "counterclockwise, holes clockwise)")
+diff --git a/validation-baseline.json b/validation-baseline.json
+index ac3314b..268f610 100644
+--- a/validation-baseline.json
++++ b/validation-baseline.json
+@@ -1,4 +1,4 @@
+ {
+-  "Geographic data": 463,
++  "Geographic data": 459,
+   "Dataset relationships": 160
+ }
