@@ -29,6 +29,10 @@ The page also loads some things from the internet, so it needs a connection:
 - Map tiles and labels from OpenFreeMap
 - Terrain tiles from the AWS Terrain Tiles dataset
 
+## Deploying
+
+See `docs/deployment.md` for publishing to GitHub Pages, caching and headers.
+
 ## Updating the data
 
 The park dataset is `data/parks.json`. The rest lives in the `var INLINE={...}` block inside `index.html`, one entry per data file (`trails.json`, `visit.json`, and so on). Two scripts update an entry in place and leave the rest of the page untouched. They use only the Python standard library, and each can be re-run to refresh its data.

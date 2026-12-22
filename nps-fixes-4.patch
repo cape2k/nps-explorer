@@ -1,0 +1,112 @@
+diff --git a/.github/workflows/deploy.yml b/.github/workflows/deploy.yml
+new file mode 100644
+index 0000000..3e9e203
+--- /dev/null
++++ b/.github/workflows/deploy.yml
+@@ -0,0 +1,50 @@
++name: Deploy
++
++# The weekly refresh pushes with GITHUB_TOKEN, which does not trigger "push", so it is listed separately.
++on:
++  push:
++    branches: [main]
++  workflow_run:
++    workflows: ["Refresh visitor info"]
++    types: [completed]
++  workflow_dispatch:
++
++permissions:
++  contents: read
++  pages: write
++  id-token: write
++
++concurrency:
++  group: pages
++  cancel-in-progress: false
++
++jobs:
++  deploy:
++    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
++    runs-on: ubuntu-latest
++    timeout-minutes: 15
++    environment:
++      name: github-pages
++      url: ${{ steps.pages.outputs.page_url }}
++    steps:
++      - uses: actions/checkout@v5
++        with:
++          ref: main
++      - uses: actions/setup-python@v6
++        with:
++          python-version: "3.12"
++      - run: pip install -r requirements-check.txt
++      - run: python verify.py --skip-browser
++      - name: Collect the site files
++        run: |
++          mkdir _site
++          cp -r index.html app.js styles.css maplibre.css data _site/
++          for f in manifest.webmanifest icons; do
++            if [ -e "$f" ]; then cp -r "$f" _site/; fi
++          done
++      - uses: actions/configure-pages@v6
++      - uses: actions/upload-pages-artifact@v5
++        with:
++          path: _site
++      - uses: actions/deploy-pages@v5
++        id: pages
+diff --git a/README.md b/README.md
+index ffb2c68..677fd30 100644
+--- a/README.md
++++ b/README.md
+@@ -29,6 +29,10 @@ The page also loads some things from the internet, so it needs a connection:
+ - Map tiles and labels from OpenFreeMap
+ - Terrain tiles from the AWS Terrain Tiles dataset
+ 
++## Deploying
++
++See `docs/deployment.md` for publishing to GitHub Pages, caching and headers.
++
+ ## Updating the data
+ 
+ The park dataset is `data/parks.json`. The rest lives in the `var INLINE={...}` block inside `index.html`, one entry per data file (`trails.json`, `visit.json`, and so on). Two scripts update an entry in place and leave the rest of the page untouched. They use only the Python standard library, and each can be re-run to refresh its data.
+diff --git a/docs/deployment.md b/docs/deployment.md
+new file mode 100644
+index 0000000..dce8aa2
+--- /dev/null
++++ b/docs/deployment.md
+@@ -0,0 +1,35 @@
++# Deployment
++
++The site is static: `index.html`, `app.js`, `styles.css`, `maplibre.css` and `data/`, plus `manifest.webmanifest` and `icons/` when present. There is no build step.
++
++## GitHub Pages
++
++`.github/workflows/deploy.yml` publishes those files, and only after `python verify.py --skip-browser` passes. It does not wait for the browser tests.
++
++One-time setup: **Settings > Pages > Build and deployment > Source: GitHub Actions**. The published site is public.
++
++It runs on pushes to `main`, after a successful "Refresh visitor info" run, and by hand from the Actions tab.
++
++## Caching and headers
++
++GitHub Pages does not let you set response headers or cache lifetimes. It compresses text files itself. If you need the settings below, use a host that allows them (such as Netlify or Cloudflare Pages) or put a CDN in front.
++
++| Path | Header |
++| --- | --- |
++| `/index.html`, `/app.js`, `/styles.css`, `/data/*` | `Cache-Control: no-cache` |
++| all | `X-Content-Type-Options: nosniff` |
++| all | `Referrer-Policy: strict-origin-when-cross-origin` |
++| all | `Permissions-Policy: geolocation=(self)` |
++
++File names carry no version, so a long lifetime would leave visitors on old data. The app also requests `data/` files with `cache: "no-cache"`, so a long lifetime there would not stop it checking the server.
++
++A Content-Security-Policy is not listed: the page has an inline data script, so a policy needs testing first.
++
++## Page size
++
++| File | Raw | Gzipped |
++| --- | --- | --- |
++| `index.html` | 8.2 MB | 2.0 MB |
++| `data/parks.json` | 1.0 MB | 0.3 MB |
++
++With compression on, the large `index.html` costs more in parse time and repository diffs than in download size. After deploying, check that the host sends `Content-Encoding: gzip` or `br`.
