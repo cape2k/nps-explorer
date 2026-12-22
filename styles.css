@@ -152,7 +152,7 @@ input[type=search]{padding-left:36px}
 .vcl button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .vcl i{flex:none;width:20px;height:20px;border-radius:50%;background-color:var(--vc);background-image:var(--vc-ico);background-repeat:no-repeat;background-position:center;background-size:13px;border:2px solid var(--pinring);box-shadow:0 0 0 1.5px var(--vc);margin-top:1px}
 .note{font-size:.85rem;color:var(--muted);margin:0}
-.hero{margin:0}.hero img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:3px;background:var(--chip)}.cap{font-size:.75rem;color:var(--muted);margin:6px 0 0}.lead.photo .plate{position:relative;z-index:1;margin:-30px 12px 0;box-shadow:inset 0 0 0 3px var(--sign),inset 0 0 0 4.5px var(--sign-ink),0 3px 10px rgb(0 0 0/.35)}@media (max-width:760px){.hero img{aspect-ratio:2/1}}.desc{margin:0;font-size:.95rem;line-height:1.45}
+.lead{display:grid;gap:4px}.lead:not(.photo){display:none}.hero{margin:0 -16px 0 calc(-1*max(16px,env(safe-area-inset-left,0px)))}.hero img{display:block;width:100%;aspect-ratio:12/5;object-fit:cover;background:var(--chip)}.cap{font-size:.75rem;color:var(--muted);margin:0;text-align:right}@media (max-width:760px){.hero img{aspect-ratio:3/1}}.desc{margin:0;font-size:.95rem;line-height:1.45}
 #mapwrap{position:relative;min-width:0;min-height:0}
 #map{position:absolute;inset:0;background:var(--sea)}
 .legend{position:absolute;display:grid;z-index:2}
@@ -222,9 +222,9 @@ header{background:var(--sign);border-bottom:0;box-shadow:inset 0 0 0 4px var(--s
 .nm{font:600 1.05rem/1.2 var(--font-body)}
 .list .dot{width:16px;height:16px;margin-top:2px}
 .chip svg{vertical-align:-2px}
-.plate{background:var(--sign);color:var(--sign-ink);padding:16px 16px 18px;border-radius:3px;box-shadow:inset 0 0 0 3px var(--sign),inset 0 0 0 4.5px var(--sign-ink)}
-.plate .des{display:flex;align-items:center;gap:8px;font:600 .95rem var(--font-body);opacity:.85;margin-bottom:8px}
-.plate h2{font:400 1.55rem/1.12 var(--font-head);color:var(--sign-ink);margin:0}
+.head .des{display:flex;align-items:center;gap:6px;font:600 .9rem var(--font-body);color:var(--muted)}
+.card .head h2{font:700 1.65rem/1.15 var(--font-body);color:var(--fg);margin:4px 0}
+.head .where{margin:0;color:var(--muted);font-size:.95rem}
 .card h3{font:600 1.1rem var(--font-body);color:var(--brown)}
 #mapwrap::after{content:"";position:absolute;inset:6px;border:1.5px solid var(--neat);pointer-events:none;z-index:1}
 .legend{left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-width:178px;border:1.5px solid var(--sign);border-radius:2px;background:var(--panel);padding:9px 11px;gap:5px;font-size:.88rem;color:var(--fg)}
@@ -331,6 +331,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
 .sec>summary{cursor:pointer;padding:11px 0;font-weight:600;font-size:1.05rem;color:var(--brown)}
 .sec[open]{padding-bottom:12px}
 .sec>summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.vi.summary{padding:0;border:0;border-radius:0;background:none;display:grid;gap:8px}.vi.summary .al{margin:0 0 8px}.vi.summary .snap{margin:0}.vi.summary .snap.stale{background:none;padding-block:0}
 /* phones: the legend and sidebar checkbox are hidden, so this button is both the key and the toggle */
 .vctog{display:none}
 @media (max-width:760px){
@@ -373,9 +374,9 @@ aside.viewing .tools>:not(.sbox){display:none}
   header,#mapwrap,.tools,.handle,.back,#trToggle,#locMsg{display:none!important}
   aside{position:static!important;display:block!important;height:auto!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff}
   .card,.list{overflow:visible!important}
-  .plate{background:none;box-shadow:none;border-radius:0;border-bottom:2px solid #000;padding:0 0 8px;color:#000}
-  .plate h2,.card h2{color:#000}
-  .lead.photo .plate{margin:8px 0 0}
+  .head{border-bottom:2px solid #000;padding-bottom:8px}
+  .card h2,.card .head h2{color:#000}
+  .hero{margin:0}
   .hero img{max-height:3in;aspect-ratio:auto}
   .btn{background:none;color:#000;padding:0;font-weight:600}
   .card a[href*="nps.gov"]::after{content:" (" attr(href) ")";font-size:.85em;word-break:break-all}
