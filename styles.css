@@ -364,6 +364,29 @@ aside.viewing .tools>:not(.sbox){display:none}
 .sbox kbd{position:absolute;right:10px;top:11px;padding:0 7px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:.8rem;color:var(--muted);pointer-events:none}
 .sbox input:focus~kbd,.sbox input:not(:placeholder-shown)~kbd{display:none}
 @media (max-width:760px){.sbox kbd{display:none}}
+/* One surface language for the sidebar, header and map controls: same fill, hairline, corner and shadow. */
+:root{--r:8px;--shadow:0 1px 2px rgb(0 0 0/.12),0 4px 14px rgb(0 0 0/.10)}
+header{background:var(--panel);border-bottom:1px solid var(--line);box-shadow:none}
+.hd{padding-block:8px;color:var(--green)}
+.hd>svg{width:26px;height:30px;--sign-ink:var(--green);--sign:var(--panel)}
+.hd h1{font-size:1.2rem;color:var(--fg)}
+.hd p{color:var(--muted);opacity:1;font-size:.85rem}
+.thm{color:var(--fg);border:1px solid var(--line);border-radius:var(--r);min-height:36px}
+.thm:hover{background:var(--chip)}
+.thm:focus-visible{outline-color:var(--focus)}
+#mapwrap::after{content:none}
+.legend,.tilenote,.maplibregl-ctrl-group:not(:empty),.maplibregl-popup .maplibregl-popup-content,.ac{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.maplibregl-ctrl-group{overflow:hidden}
+.maplibregl-ctrl-attrib,.maplibregl-ctrl-scale{border-radius:var(--r) 0 0 var(--r);font-family:var(--font-body)}
+.legend{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.legend b,.card h3,.sec>summary,.vi h3{color:var(--fg)}
+input[type=search],select,.btn,.fbar,.locmsg,.linkbox,.card .chip,.row2 .chip{border-radius:var(--r)}
+input[type=search],select{background-color:var(--panel);border-color:var(--line)}
+.chip{background:var(--panel);border:1px solid var(--line);box-shadow:0 1px 2px rgb(0 0 0/.08)}
+.sec.vi{border:0;border-top:1px solid var(--line);border-radius:0;padding:0;background:none}
+.sec.vi+.sec.vi{margin-top:-12px}
+@media (max-width:760px){.vctog{border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}.vctog[aria-pressed=true]{background:var(--green);color:var(--panel)}}
+
 /* Printing: one clean page for the open park card (or the list). Backgrounds do not print, so the dark sign plate and the green button are redrawn as plain text, and the light palette is forced even in dark mode. */
 @media print{
   @page{margin:14mm}

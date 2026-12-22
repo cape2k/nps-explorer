@@ -261,3 +261,11 @@ def test_park_data_request_failure_shows_a_message(browser):
     page.goto(PAGE)
     expect(page.locator("#loadMsg")).to_contain_text("could not be downloaded")
     expect(page.locator("#loadRetry")).to_be_visible()
+
+
+def test_card_order_is_title_actions_summary(open_app):
+    page = open_app("#yose")
+    order = page.evaluate("[...document.querySelectorAll('#card > .head, #card > .cardacts, #card > .summary, #card > .desc')].map(e => e.classList[e.classList.length - 1])")
+    assert order == ["head", "cardacts", "summary", "desc"]
+    expect(page.locator("#card .where")).to_contain_text("California")
+    assert page.evaluate("document.querySelector('#card').scrollWidth <= document.querySelector('#card').clientWidth")
