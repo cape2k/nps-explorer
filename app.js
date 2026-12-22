@@ -47,11 +47,16 @@ function vcLabel(v){var x=vcName(v);return esc(x[0])+(x[1]?' <span class="vctag"
 function shortName(n){var t=n.replace(/\s+National\s.*$/,"").replace(/\s+(Memorial|Battlefield|Historic|Monument|Preserve|Parkway|Recreation).*$/,"");return t.length>=5?t:n}
 /* Today's status from the NPS snapshot. A snapshot over a week old can't say what is open today. */
 function snapStale(){var V=INLINE["visit.json"],a=V?ageDays(V.asof):null;return a==null||a>7}
+/* NPS dates are "last indexed", so an old alert may still be true: it is folded away, never dropped */
+var OLD_ALERT_DAYS=365;
+function oldAlert(a){var n=ageDays(a.l);return n!=null&&n>OLD_ALERT_DAYS}
+function agoText(s){var n=ageDays(s);if(n==null||n<0)return"";if(n<1)return"today";
+  var u=n<60?[n,"day"]:n<730?[Math.floor(n/30.44),"month"]:[Math.floor(n/365.25),"year"];return u[0]+" "+u[1]+(u[0]===1?"":"s")+" ago"}
 function statusOf(p){
   var V=INLINE["visit.json"],r=V&&V.parks&&V.parks[p[0]];
   if(!r)return null;
   if(openToday(r.h||[],nowIn(zoneOf(p)).iso,nowIn(zoneOf(p)).day)==="Closed")return"closed";
-  return(r.a||[]).some(function(a){return/closure/i.test(a.c||"")})?"alert":null;
+  return(r.a||[]).some(function(a){return/closure/i.test(a.c||"")&&!oldAlert(a)})?"alert":null;
 }
 function statusTag(p){
   var s=statusOf(p);if(!s)return"";
@@ -81,6 +86,20 @@ function filtering(){return !!(state.st||state.trails||Object.keys(state.groups)
 function tierOf(p){return filtering()?0:(TIER[p[0]]||0)}
 function feats(){
   return P.filter(function(p){return pass(p)&&!TB[p[0]]}).map(function(p){return{type:"Feature",properties:{c:p[0],g:p[5],t:tierOf(p)},geometry:{type:"Point",coordinates:[p[2],p[3]]}}});
+}
+/* area of one outline ring on the sphere, in acres */
+function ringAcres(r){
+  var s=0,D=Math.PI/180;
+  for(var i=0;i<r.length-1;i++){var a=r[i],b=r[i+1];s+=(b[0]-a[0])*D*(2+Math.sin(a[1]*D)+Math.sin(b[1]*D))}
+  return Math.abs(s)*6371008.8*6371008.8/2/4046.86;
+}
+/* PA holds each unit's outline area (outer rings less holes); say so when it is far from the listed acreage */
+var PA={};
+function outlineNote(p){
+  var k=p[4]>0&&PA[p[0]]!=null?PA[p[0]]/p[4]:1;
+  if(k<.5)return"The green outline covers much less than the listed area, so it may be incomplete.";
+  if(k>2)return"The green outline covers much more than the listed area, so it may not match the unit's limits.";
+  return"The green outline is the NPS boundary, simplified for the web.";
 }
 function circle(lng,lat,acres,n){
   var rad=Math.sqrt(acres*4046.86/Math.PI),R=6371008.8,out=[];
@@ -237,7 +256,7 @@ function applyTheme(){
   var hp=hillPaint();for(var k in hp)set("hill",k,hp[k]);
   [["v_roadlbl",MC.rlab],["v_wlbl",MC.wlab],["v_peak",MC.rlab],["v_place",MC.lab]].forEach(function(a){set(a[0],"text-color",a[1]);set(a[0],"text-halo-color",MC.halo)});
   set("extentfill","fill-color",css("--green-2"));set("extentline","line-color",css("--green"));
-  set("vcall","circle-color",css("--vc"));set("vcall","circle-stroke-color",css("--pinring"));
+  var vp=vcPaint();for(var vk in vp)set("vcall",vk,vp[vk]);
 }
 /* ---------- city labels (HTML, no glyph server needed) ---------- */
 var cityMk=[];
@@ -320,6 +339,11 @@ function centroid(f){
   var g=f.geometry,rings=g.type==="Polygon"?[g.coordinates[0]]:g.coordinates.map(function(p){return p[0]});
   var best=null,ba=-1;rings.forEach(function(r){var a=0,cx=0,cy=0;for(var i=0,j=r.length-1;i<r.length;j=i++){var k=r[j][0]*r[i][1]-r[i][0]*r[j][1];a+=k;cx+=(r[j][0]+r[i][0])*k;cy+=(r[j][1]+r[i][1])*k}
     a/=2;if(Math.abs(a)>ba&&a){ba=Math.abs(a);best=[cx/(6*a),cy/(6*a)]}});return best}
+/* closed centers are hollow and gray; s is the status read from the center's name, "" when open */
+function vcPaint(){
+  var shut=["!=",["get","s"],""];
+  return{"circle-color":["case",shut,css("--pinring"),css("--vc")],"circle-stroke-color":["case",shut,css("--muted"),css("--pinring")],"circle-stroke-width":["case",shut,3,2]};
+}
 function vcFeatures(){
   var out=[];for(var c in VC){vcFor(c).forEach(function(v){out.push({type:"Feature",properties:{n:vcName(v)[0],s:vcName(v)[1],c:c},geometry:{type:"Point",coordinates:[v[1],v[2]]}})})}
   return{type:"FeatureCollection",features:out};
@@ -328,7 +352,7 @@ function vcFeatures(){
 /* ---------- list / filters ---------- */
 function inView(){
   if(!ready)return P.filter(pass);
-  var b=map.getBounds();return P.filter(function(p){if(!pass(p))return false;var t=TB[p[0]];if(t)return t[0][0]<=b.getEast()&&t[1][0]>=b.getWest()&&t[0][1]<=b.getNorth()&&t[1][1]>=b.getSouth();return p[2]>=b.getWest()&&p[2]<=b.getEast()&&p[3]>=b.getSouth()&&p[3]<=b.getNorth()})
+  var b=map.getBounds();return P.filter(function(p){if(!pass(p))return false;if(state.st&&(VC[p[0]]||[]).some(function(v){return b.contains([v[1],v[2]])}))return true;var t=TB[p[0]];if(t)return t[0][0]<=b.getEast()&&t[1][0]>=b.getWest()&&t[0][1]<=b.getNorth()&&t[1][1]>=b.getSouth();return p[2]>=b.getWest()&&p[2]<=b.getEast()&&p[3]>=b.getSouth()&&p[3]<=b.getNorth()})
 }
 function dotSvg(g){return shapeSvg(g,16).replace('class="shp"','class="dot"')}
 /* ---------- result count for screen readers ---------- */
@@ -575,6 +599,7 @@ function zoneOf(p){
   if(s==="Texas"&&x<-104.5)return TZ_M;
   if(s==="Nebraska"&&x<-102)return TZ_M;
   if(s==="South Dakota"&&x<-101)return TZ_M;
+  if(s==="North Dakota"&&x<-102&&y<47.3)return TZ_M; /* southwest only: Fort Union, farther west, is Central */
   if(s==="Idaho"&&y>45.4&&x<-115)return TZ_P;
   return z;
 }
@@ -596,7 +621,7 @@ function nowIn(tz){
 }
 function dparts(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||"");return m?Date.UTC(+m[1],+m[2]-1,+m[3]):null}
 function fmtD(s,noYear){var t=dparts(s);if(t==null)return esc(s||"");var o={month:"short",day:"numeric",timeZone:"UTC"};if(!noYear)o.year="numeric";return new Date(t).toLocaleDateString("en-US",o)}
-function ageDays(s){var t=dparts(s);if(t==null)return null;var n=new Date();return Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-t)/864e5)}
+function ageDays(s){var t=dparts(s);if(t==null)return null;var n=new Date();return Math.round((Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate())-t)/864e5)}
 function hoursRows(w){
   var rows=[],i=0;w=w||{};
   while(i<7){var v=w[DAYS[i]];if(v==null||v===""){i++;continue}var j=i;while(j+1<7&&w[DAYS[j+1]]===v)j++;rows.push('<tr><th scope="row">'+(i===j?DN[i]:DN[i]+"–"+DN[j])+"</th><td>"+esc(v)+"</td></tr>");i=j+1}
@@ -645,12 +670,16 @@ function visitHtml(code){
   /* alerts */
   var al=(r.a||[]).slice(),isBad=function(a){return/closure|danger/i.test(a.c||"")};
   al.sort(function(a,b){return isBad(b)-isBad(a)});
-  var urgent=al.filter(isBad);
+  var fresh=al.filter(function(a){return!oldAlert(a)}),old=al.filter(oldAlert),urgent=fresh.filter(isBad);
   if(!al.length)h+='<p class="na">No alerts were listed in this snapshot.</p>';
-  else h+="<ul>"+al.map(function(a){
+  var alertList=function(list){return"<ul>"+list.map(function(a){
     var cl=/closure|danger/i.test(a.c||"")?"bad":/caution/i.test(a.c||"")?"warn":"info",u=npsUrl(a.u);
     return'<li class="al '+cl+'"><span class="cat">'+esc(a.c||"Alert")+'</span><br><span class="t">'+esc(a.t||"")+"</span>"+(a.d?"<p>"+esc(a.d)+"</p>":"")+
-      '<span class="sub">'+(a.l?"Updated "+fmtD(a.l)+(u?" · ":""):"")+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Details on nps.gov<span class=sr> (opens in a new tab)</span></a>':"")+"</span></li>"}).join("")+"</ul>";
+      '<span class="sub">'+(a.l?"Updated "+fmtD(a.l)+(agoText(a.l)?" ("+agoText(a.l)+")":"")+(u?" · ":""):"")+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Details on nps.gov<span class=sr> (opens in a new tab)</span></a>':"")+"</span></li>"}).join("")+"</ul>"};
+  if(al.length){
+    h+=fresh.length?alertList(fresh):'<p class="na">No alerts dated within the past year.</p>';
+    if(old.length)h+='<details class="oldal"><summary>'+old.length+(old.length===1?" alert":" alerts")+" over a year old (may still apply)</summary>"+alertList(old)+"</details>";
+  }
   secs+=sec("Alerts ("+al.length+")",h);h="";
   /* standard hours */
   var hs=r.h||[];
@@ -775,7 +804,7 @@ function vcDetail(v){
 function leadOpen(code){
   var i=INFO[code];
   if(!i||!i[1])return'<div class="lead">';
-  return'<div class="lead photo"><figure class="hero"><img src="'+esc(i[1])+'" alt="'+esc(i[2]||"")+'" onerror="var l=this.closest(\'.lead\');l.className=\'lead\';l.querySelectorAll(\'figure,.cap\').forEach(function(n){n.hidden=true})"></figure>';
+  return'<div class="lead photo"><figure class="hero"><img loading="lazy" referrerpolicy="no-referrer" src="'+esc(i[1])+'" alt="'+esc(i[2]||"")+'" onerror="var l=this.closest(\'.lead\');l.className=\'lead\';l.querySelectorAll(\'figure,.cap\').forEach(function(n){n.hidden=true})"></figure>';
 }
 function leadClose(code){var i=INFO[code];return(i&&i[1]&&i[3]?'<p class="cap">Photo: '+esc(i[3])+"</p>":"")+"</div>"}
 /* A link to just the park: filters and map position are left out. Touch devices get the share sheet, others copy. */
@@ -811,7 +840,7 @@ function select(code,fly,fromUrl){
   vcMarkers.forEach(function(m){m.remove()});vcMarkers=[];
   var vcs=vcFor(code);
   vcs.forEach(function(v){
-    var b=document.createElement("button");b.className="vm";var nm=vcName(v),lb=nm[0]+(nm[1]?" ("+nm[1].toLowerCase()+")":"");b.setAttribute("aria-label",lb);b.title=lb;
+    var b=document.createElement("button");var nm=vcName(v);b.className=nm[1]?"vm shut":"vm";var lb=nm[0]+(nm[1]?" ("+nm[1].toLowerCase()+")":"");b.setAttribute("aria-label",lb);b.title=lb;
     b.addEventListener("click",function(e){e.stopPropagation();map.flyTo({center:[v[1],v[2]],zoom:13,duration:reduce?0:700})});
     vcMarkers.push(new maplibregl.Marker({element:b}).setLngLat([v[1],v[2]]).addTo(map));
   });
@@ -831,7 +860,7 @@ function select(code,fly,fromUrl){
     directionsLink(p,vcs)+'</div>'+
    (INFO[code]&&INFO[code][0]?'<p class="desc">'+esc(INFO[code][0])+'</p>':'')+
     (vcs.length?sec("Visitor centers ("+vcs.length+")",'<ul class="vcl">'+vcs.map(function(v,i){return'<li><button data-v="'+i+'"><i></i><span>'+vcLabel(v)+(v[3]?'<br><span class="meta">'+esc(v[3])+(v[5]?" · Passport stamp":"")+"</span>":(v[5]?'<br><span class="meta">Passport stamp</span>':""))+"</span></button>"+vcDetail(v)+"</li>"}).join("")+"</ul>"):'<p class="note">No visitor center locations are listed for this unit.</p>')+
-   (TB[code]?'<p class="note">The colored line is this trail\'s designated route from NPS data, simplified for the web, so it is approximate. The trail crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p><button type="button" class="chip" id="trToggle" aria-pressed="'+!!(state.routes&&!state.hid[code])+'">Show route on map</button>':TRL[code]?'<p class="note">This pin marks one representative point on a long trail, not its start or end. The route crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p>':poly?'<p class="note">The green outline is the NPS boundary, simplified for the web. It is not a legal survey.</p>':ac?'<p class="note">The dashed green circle shows this unit\'s area to scale. It is not the legal boundary.</p>':'')+vi.secs;
+   (TB[code]?'<p class="note">The colored line is this trail\'s designated route from NPS data, simplified for the web, so it is approximate. The trail crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p><button type="button" class="chip" id="trToggle" aria-pressed="'+!!(state.routes&&!state.hid[code])+'">Show route on map</button>':TRL[code]?'<p class="note">This pin marks one representative point on a long trail, not its start or end. The route crosses '+(1+(p[7]||[]).length)+(p[7]?' states':' state')+'.</p>':poly?'<p class="note">'+esc(outlineNote(p))+' It is not a legal survey.</p>':ac?'<p class="note">The dashed green circle shows this unit\'s area to scale. It is not the legal boundary.</p>':'')+vi.secs;
   if(mob()&&$("sheet").dataset.sheet==="min")sheet("mid");
   document.title=p[1]+" | Find a park";
   c.hidden=false;$("listView").style.display="none";$("sheet").classList.add("viewing");c.scrollTop=0;
@@ -847,7 +876,7 @@ function select(code,fly,fromUrl){
 }
 
 /* ---------- search ---------- */
-var STC={al:"alabama",ak:"alaska",as:"american samoa",az:"arizona",ar:"arkansas",ca:"california",co:"colorado",ct:"connecticut",de:"delaware",dc:"district of columbia",fl:"florida",ga:"georgia",gu:"guam",hi:"hawaii",id:"idaho",il:"illinois",in:"indiana",ia:"iowa",ks:"kansas",ky:"kentucky",la:"louisiana",me:"maine",md:"maryland",ma:"massachusetts",mi:"michigan",mn:"minnesota",ms:"mississippi",mo:"missouri",mt:"montana",ne:"nebraska",nv:"nevada",nh:"new hampshire",nj:"new jersey",nm:"new mexico",ny:"new york",nc:"north carolina",nd:"north dakota",mp:"northern mariana islands",oh:"ohio",ok:"oklahoma",or:"oregon",pa:"pennsylvania",pr:"puerto rico",ri:"rhode island",sc:"south carolina",sd:"south dakota",tn:"tennessee",tx:"texas",ut:"utah",vt:"vermont",va:"virginia",vi:"virgin islands",wa:"washington",wv:"west virginia",wi:"wisconsin",wy:"wyoming"};
+var STC={al:"alabama",ak:"alaska",as:"american samoa",az:"arizona",ar:"arkansas",ca:"california",co:"colorado",ct:"connecticut",de:"delaware",dc:"district of columbia",fl:"florida",ga:"georgia",gu:"guam",hi:"hawaii",id:"idaho",il:"illinois",in:"indiana",ia:"iowa",ks:"kansas",ky:"kentucky",la:"louisiana",me:"maine",md:"maryland",ma:"massachusetts",mi:"michigan",mn:"minnesota",ms:"mississippi",mo:"missouri",mt:"montana",ne:"nebraska",nv:"nevada",nh:"new hampshire",nj:"new jersey",nm:"new mexico",ny:"new york",nc:"north carolina",nd:"north dakota",mp:"northern mariana islands",oh:"ohio",ok:"oklahoma",or:"oregon",pa:"pennsylvania",pr:"puerto rico",ri:"rhode island",sc:"south carolina",sd:"south dakota",tn:"tennessee",tx:"texas",ut:"utah",vt:"vermont",va:"virginia",vi:"us virgin islands",wa:"washington",wv:"west virginia",wi:"wisconsin",wy:"wyoming"};
 var ABBR={np:"national park",nm:"national monument",nhp:"national historical park",nhs:"national historic site",nra:"national recreation area",nmem:"national memorial",nb:"national battlefield",nmp:"national military park",ns:"national seashore",nl:"national lakeshore",npres:"national preserve",nht:"national historic trail",nst:"national scenic trail"};
 var ALIAS={mt:"mount",ft:"fort",st:"saint"},SKIP={"in":1,"of":1,"the":1,"and":1},SIDX={};
 /* lower case, no accents or okina, punctuation as spaces */
@@ -895,12 +924,17 @@ function search(q,list){
 var acItems=[],acIdx=-1;
 // Escape a name and mark the parts of it that the typed words match (at the start of a word where possible).
 function hl(name,q){
-  var lo=name.toLowerCase(),rg=[];
-  q.toLowerCase().split(/\s+/).forEach(function(t){
+  /* fold the name the way norm() does, remembering which original character each folded one came from */
+  var lo="",at0=[],rg=[];
+  for(var k=0;k<name.length;k++){
+    var f=name.charAt(k).normalize("NFD").replace(/[\u0300-\u036f\u02bb\u02bc\u2018\u2019'.]/g,"").toLowerCase();
+    for(var j=0;j<f.length;j++){lo+=f.charAt(j);at0.push(k)}
+  }
+  norm(q).split(" ").forEach(function(t){
     if(!t)return;var i=lo.indexOf(t),w=-1;
     for(;i>-1;i=lo.indexOf(t,i+1)){if(!i||!/[a-z0-9]/.test(lo.charAt(i-1))){w=i;break}}
     if(w<0)w=lo.indexOf(t);
-    if(w>-1)rg.push([w,w+t.length]);
+    if(w>-1)rg.push([at0[w],at0[w+t.length-1]+1]);
   });
   rg.sort(function(a,b){return a[0]-b[0]});
   var out="",at=0;
@@ -940,7 +974,7 @@ function initSheet(){
 function ui(){
   initSheet();
   var nc=[0,0,0,0,0];P.forEach(function(p){nc[p[5]]++});
-  $("legend").innerHTML="<b>Map key</b><div>"+shapeSvg(0,18)+"National Park Service unit<em>"+P.length+"</em></div>"+'<div><span class="lg-v"></span>Visitor center</div><div><span class="lg-p"></span>Unit boundary</div>';
+  $("legend").innerHTML="<b>Map key</b><div>"+shapeSvg(0,18)+"National Park Service unit<em>"+P.length+"</em></div>"+'<div><span class="lg-v"></span>Visitor center</div><div><span class="lg-v shut"></span>Closed visitor center</div><div><span class="lg-p"></span>Unit boundary</div>';
   $("chips").innerHTML=SHORT.map(function(s,i){return'<button class="chip" data-g="'+i+'" aria-pressed="false">'+s+"</button>"}).join("");
   $("chips").onclick=function(e){var b=e.target.closest(".chip");if(!b)return;var g=+b.dataset.g;state.groups[g]=!state.groups[g];b.setAttribute("aria-pressed",!!state.groups[g]);applyFilters(false)};
   if(snapStale()){var oc=$("openChip");oc.disabled=true;oc.textContent="Closure data old";oc.title="The hours and closures from NPS are missing or more than a week old, so closed units cannot be hidden."}
@@ -976,7 +1010,7 @@ function ui(){
     if(!ready){this.checked=false;return}
     state.vcAll=this.checked;$("vcTog").setAttribute("aria-pressed",String(this.checked));
     if(this.checked){
-      if(!map.getLayer("vcall"))map.addLayer({id:"vcall",type:"circle",source:"vcs",paint:{"circle-radius":["interpolate",["linear"],["zoom"],4,4.5,7,6,10,9],"circle-color":css("--vc"),"circle-stroke-color":css("--pinring"),"circle-stroke-width":2}});
+      if(!map.getLayer("vcall"))map.addLayer({id:"vcall",type:"circle",source:"vcs",paint:Object.assign({"circle-radius":["interpolate",["linear"],["zoom"],4,4.5,7,6,10,9]},vcPaint())});
       if(!vcHandlers){vcHandlers=true;
         map.on("mousemove","vcall",function(e){map.getCanvas().style.cursor="pointer";var f=e.features[0];popup.setLngLat(f.geometry.coordinates).setHTML(esc(f.properties.n)+(f.properties.s?' <span class="vctag">'+esc(f.properties.s)+"</span>":"")).addTo(map)});
         map.on("mouseleave","vcall",function(){map.getCanvas().style.cursor="";popup.remove()});
@@ -1039,7 +1073,8 @@ fetchLocal("parks.json").then(json).then(function(d){
   return Promise.all([fetchLocal("geo.json").then(json),fetchLocal("ne.json").then(json)]);
 }).then(function(r){
   GEO=r[0];NE=r[1];
-  NE.parks.forEach(function(f){var b=PB[f.properties.c]||new maplibregl.LngLatBounds();(function w(c){if(typeof c[0]=="number")b.extend(c);else c.forEach(w)})(f.geometry.coordinates);PB[f.properties.c]=b});
+  NE.parks.forEach(function(f){var b=PB[f.properties.c]||new maplibregl.LngLatBounds();(function w(c){if(typeof c[0]=="number")b.extend(c);else c.forEach(w)})(f.geometry.coordinates);PB[f.properties.c]=b;
+    var g=f.geometry;(g.type==="Polygon"?[g.coordinates]:g.coordinates).forEach(function(q){q.forEach(function(r,n){PA[f.properties.c]=(PA[f.properties.c]||0)+(n?-1:1)*ringAcres(r)})})});
   TG=INLINE["trails.json"]||null;try{initTrails()}catch(e){TG=null;TF=[];TB={};TLEN={}}
   initMap();
 }).catch(function(e){
