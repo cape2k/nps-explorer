@@ -301,6 +301,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
 .vi .cat{font-size:.85rem;font-weight:700}
 .vi .al.bad .cat{color:var(--bad)}
 .vi .al .t{font-weight:600}
+.vi .oldal summary{cursor:pointer;color:var(--muted);padding:6px 0}
 .vi .al .sub{display:block;margin-top:2px}
 .vi a{color:var(--green)}
 .vi .hrs{border-collapse:collapse;font-size:.9rem;width:100%}
