@@ -11,6 +11,8 @@ from jsonschema import Draft202012Validator
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import features  # noqa: E402
+import add_boundaries  # noqa: E402
+import remove_flat_rings  # noqa: E402
 import validate_geo as vg  # noqa: E402
 
 UNITS = {"YOSE": "Yosemite National Park", "SAFE": "Santa Fe National Historic Trail"}
@@ -254,3 +256,16 @@ def test_command_line_reports_a_bad_file(tmp_path, capsys):
     bad.write_text("{not json")
     assert vg.main(["--as", "trail-source", str(bad)]) == 1
     assert "cannot be read as JSON" in capsys.readouterr().out
+
+
+def test_zero_area_rings_are_errors_in_embedded_data_and_removed():
+    real = [[0, 0], [1, 0], [1, 1], [0, 0]]
+    line = [[-90, 40], [-90.0001, 40], [-90.0002, 40], [-90, 40]]
+    polygon = {"type": "Polygon", "coordinates": [line]}
+    for source, severity in ((False, "error"), (True, "warning")):
+        found = vg.geometry_problems(polygon, ("Polygon",), source=source)
+        assert any(s == severity and "no area" in m for s, m in found)
+    parks = [{"properties": {"c": "X"}, "geometry": {"type": "MultiPolygon", "coordinates": [[real], [line]]}}]
+    assert remove_flat_rings.remove_flat(parks) == [("X", 1)]
+    assert parks[0]["geometry"]["coordinates"] == [[real]]
+    assert add_boundaries.clean_ring(line) is None

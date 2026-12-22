@@ -334,3 +334,16 @@ def test_check_py_runs_the_validation(tmp_path):
     assert bad.returncode == 1
     assert 'park records: parks[' in bad.stderr + bad.stdout and 'YOSE "Yosemite National Park", field lat (slot 3)' in bad.stderr + bad.stdout
     assert hashlib.sha256(page.read_bytes()).hexdigest() == digest  # check.py never rewrites the page
+
+
+@pytest.mark.parametrize("name,right,wrong", [
+    ("Example National Park", 0, 2),
+    ("Example National Monument", 1, 2),
+    ("Example National Historical Park", 2, 1),
+    ("Example National Historic Site", 2, 4),
+])
+def test_group_must_match_the_designation(name, right, wrong):
+    row = put(put(real_row("YOSE"), 1, name), 5, right)
+    assert validate_parks.validate(dataset(row)) == []
+    (issue,) = validate_parks.validate(dataset(put(row, 5, wrong)))
+    assert "belongs in group %d" % right in str(issue)

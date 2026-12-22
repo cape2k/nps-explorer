@@ -92,6 +92,12 @@
 /* Layout: header band, then a 360px list/search sidebar beside a full-height MapLibre map (map on top, list below on phones). */
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){ color-scheme:dark}}
 :root[data-theme="dark"]{ color-scheme:dark}
+/* Scroll and contrast hardening: keep overscroll inside the list and card, stop iOS enlarging text in landscape, and darken borders when more contrast is requested (mixed from --fg, so it follows either theme). */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.list,.card{overscroll-behavior:contain}
+@media (prefers-contrast:more){
+  :root:root:root{--line:color-mix(in srgb,var(--fg) 55%,var(--bg));--field:color-mix(in srgb,var(--fg) 75%,var(--bg))}
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -155,6 +161,7 @@ input[type=search]{padding-left:36px}
 .lg-p{width:16px;height:12px;background:#b9d9a0;border:1.5px solid #5f9140;border-radius:2px}
 .lg-v{flex:none;width:18px;height:18px;border-radius:50%;background-color:var(--vc);background-image:var(--vc-ico);background-repeat:no-repeat;background-position:center;background-size:12px;border:2px solid var(--pinring);box-shadow:0 0 0 1.5px var(--vc)}
 .vm{width:24px;height:24px;border-radius:50%;background-color:var(--vc);background-image:var(--vc-ico);background-repeat:no-repeat;background-position:center;background-size:16px;border:2px solid var(--pinring);box-shadow:0 0 0 1.5px var(--vc),0 1px 4px rgb(0 0 0/.4);cursor:pointer;padding:0}
+.vm.shut,.lg-v.shut{background:var(--pinring);border:4px solid var(--muted);box-shadow:0 0 0 1.5px var(--pinring)}
 .maplibregl-popup-content{font:600 .9rem var(--font-body);background:var(--panel);color:var(--fg);padding:6px 10px;border-radius:4px}
 .maplibregl-popup-tip{display:none}
 .pl{pointer-events:none;white-space:nowrap;font:600 .78rem var(--font-body)}
@@ -301,6 +308,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background-ima
 .vi .cat{font-size:.85rem;font-weight:700}
 .vi .al.bad .cat{color:var(--bad)}
 .vi .al .t{font-weight:600}
+.vi .oldal summary{cursor:pointer;color:var(--muted);padding:6px 0}
 .vi .al .sub{display:block;margin-top:2px}
 .vi a{color:var(--green)}
 .vi .hrs{border-collapse:collapse;font-size:.9rem;width:100%}
